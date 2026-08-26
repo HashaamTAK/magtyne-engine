@@ -6686,6 +6686,8 @@
     width: 6px; height: 6px; border-radius: 50%;
     background: currentColor;
   }
+  body.mt-locked > *:not(#mt-login) { visibility: hidden; }
+  #mt-login { visibility: visible; }
   .cloud-wizard-backdrop {
     position: fixed; inset: 0;
     background: rgba(10, 12, 16, 0.62);
@@ -8915,7 +8917,10 @@
   }
 </style>
 <!-- Supabase JS · loaded from CDN, gracefully degrades if unavailable -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/sync-diff.js"></script>
+<script src="js/cloud.js"></script>
 </head>
 <body>
 
@@ -9664,6 +9669,7 @@ ${err.stack ? err.stack.split('\n').slice(0,5).join('\n') : ''}</pre></details>`
   })();
 
   /* =================== DATA MODEL =================== */
+  const MAGTYNE_NAME = 'magtyne'; // default customer/project for internal magtyne work
   const CATEGORIES = [
     /* === content + social === */
     { id: 'client-outreach', label: 'client outreach', color: '#DB1374' },
@@ -9830,446 +9836,12 @@ ${err.stack ? err.stack.split('\n').slice(0,5).join('\n') : ''}</pre></details>`
   let pacFocusIdx = -1;
   let pacFiltered = [];
 
-  /* ============== CLOUD SYNC · SUPABASE ADAPTER ============== */
-  // The engine works fully offline. When cloudConfig is set, it also pushes
-  // every save to Supabase and subscribes to workspace changes for realtime.
-  //
-  // Every data slice maps to a table with the same name (ideas, goals,
-  // customers, prospects, offerings, systems, library_items, testimonials,
-  // credibility_facts, case_studies, swipe_file, workflows, workflow_log,
-  // notifications, templates, custom_categories). The whole record lives in
-  // a jsonb `data` column so we don't have to migrate schema whenever the
-  // engine adds a field.
-  //
-  // Singleton state (context + brand + ui) lives in workspace_settings.
-
-  const CLOUD_TABLES = [
-    'ideas', 'goals', 'customers', 'prospects', 'offerings',
-    'systems', 'library_items', 'testimonials', 'credibility_facts',
-    'case_studies', 'swipe_file', 'workflows', 'workflow_log',
-    'notifications', 'templates', 'custom_categories'
-  ];
-  // State-key -> table mapping (some state slices use camelCase in-memory)
-  const CLOUD_TABLE_KEY = {
-    ideas: 'ideas',
-    goals: 'goals',
-    customers: 'customers',
-    prospects: 'prospects',
-    offerings: 'offerings',
-    systems: 'systems',
-    library: 'library_items',
-    testimonials: 'testimonials',
-    credibility: 'credibility_facts',
-    caseStudies: 'case_studies',
-    swipeFile: 'swipe_file',
-    workflows: 'workflows',
-    workflowLog: 'workflow_log',
-    notifications: 'notifications',
-    templates: 'templates',
-    customCategories: 'custom_categories'
-  };
-
-  const CLOUD_CFG_KEY = 'magtyne-cloud-config';
-  let cloudConfig = null; // { url, anonKey, workspaceId, userEmail }
-  let cloudClient = null;
-  let cloudSession = null;
-  let cloudRealtimeChannels = [];
-  let cloudSyncing = false;
-  let cloudLastError = null;
-  let cloudLastSyncAt = null;
-
-  function loadCloudConfig() {
-    try {
-      const raw = localStorage.getItem(CLOUD_CFG_KEY);
-      if (raw) cloudConfig = JSON.parse(raw);
-    } catch (e) { cloudConfig = null; }
-  }
-  function saveCloudConfig() {
-    if (cloudConfig) localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudConfig));
-    else localStorage.removeItem(CLOUD_CFG_KEY);
-    updateCloudStatusPill();
-  }
-  function isCloudReady() {
-    return !!(cloudClient && cloudSession && cloudConfig && cloudConfig.workspaceId);
-  }
-
-  function initCloudClient() {
-    if (!cloudConfig || !cloudConfig.url || !cloudConfig.anonKey) return false;
-    if (!window.supabase || !window.supabase.createClient) {
-      console.warn('[cloud] supabase-js not loaded yet');
-      return false;
-    }
-    try {
-      cloudClient = window.supabase.createClient(cloudConfig.url, cloudConfig.anonKey, {
-        auth: { persistSession: true, autoRefreshToken: true }
-      });
-      return true;
-    } catch (e) {
-      console.error('[cloud] client init failed:', e);
-      cloudLastError = String(e.message || e);
-      return false;
-    }
-  }
-
-  async function bootCloud() {
-    loadCloudConfig();
-    if (!cloudConfig) return;
-    if (!initCloudClient()) return;
-
-    // Restore session if any
-    try {
-      const { data: { session } } = await cloudClient.auth.getSession();
-      if (session) {
-        cloudSession = session;
-        await ensureWorkspaceId();
-        await pullCloudState();
-        subscribeCloudRealtime();
-      }
-    } catch (e) {
-      console.error('[cloud] boot failed:', e);
-      cloudLastError = String(e.message || e);
-    }
-    updateCloudStatusPill();
-  }
-
-  async function ensureWorkspaceId() {
-    if (!cloudClient || !cloudSession) return;
-    if (cloudConfig && cloudConfig.workspaceId) return;
-    // Pick the first workspace this user belongs to
-    const { data, error } = await cloudClient
-      .from('workspace_members')
-      .select('workspace_id')
-      .limit(1);
-    if (error) { console.error('[cloud] ensureWorkspaceId:', error); return; }
-    if (data && data.length > 0) {
-      cloudConfig.workspaceId = data[0].workspace_id;
-      saveCloudConfig();
-    }
-  }
-
-  async function pullCloudState() {
-    if (!isCloudReady()) return;
-    cloudSyncing = true;
-    updateCloudStatusPill();
-    try {
-      // Pull settings (context + brand + ui)
-      const { data: settings } = await cloudClient
-        .from('workspace_settings')
-        .select('*')
-        .eq('workspace_id', cloudConfig.workspaceId)
-        .maybeSingle();
-      if (settings) {
-        if (typeof settings.context === 'string') state.context = settings.context;
-      }
-      // Pull every table into state
-      for (const stateKey in CLOUD_TABLE_KEY) {
-        const table = CLOUD_TABLE_KEY[stateKey];
-        const { data, error } = await cloudClient
-          .from(table)
-          .select('data, updated_at, id')
-          .eq('workspace_id', cloudConfig.workspaceId)
-          .is('deleted_at', null);
-        if (error) { console.error('[cloud] pull', table, error); continue; }
-        // Each row's `data` is the record itself. We replace the in-memory array.
-        if (data && Array.isArray(data)) {
-          state[stateKey] = data.map(r => Object.assign({}, r.data, { _cloudId: r.id }));
-        }
-      }
-      cloudLastSyncAt = Date.now();
-      if (typeof refreshAll === 'function') refreshAll();
-    } catch (e) {
-      console.error('[cloud] pullCloudState failed:', e);
-      cloudLastError = String(e.message || e);
-    }
-    cloudSyncing = false;
-    updateCloudStatusPill();
-  }
-
-  // Called by save() after localStorage write. Fire-and-forget push to cloud.
-  async function pushCloudState() {
-    if (!isCloudReady()) return;
-    if (window.__inCloudPush) return;
-    window.__inCloudPush = true;
-    try {
-      // Update singleton settings
-      await cloudClient
-        .from('workspace_settings')
-        .upsert({ workspace_id: cloudConfig.workspaceId, context: state.context || '' });
-      // Upsert every row across every mapped table
-      for (const stateKey in CLOUD_TABLE_KEY) {
-        const table = CLOUD_TABLE_KEY[stateKey];
-        const rows = state[stateKey] || [];
-        if (!Array.isArray(rows) || rows.length === 0) continue;
-        const payload = rows.map(r => ({
-          id: r._cloudId || r.id || undefined,  // use engine id when possible
-          workspace_id: cloudConfig.workspaceId,
-          data: (function() { const c = Object.assign({}, r); delete c._cloudId; return c; })(),
-          updated_at: new Date().toISOString(),
-          updated_by: cloudSession && cloudSession.user ? cloudSession.user.id : null
-        }));
-        // Only push in chunks to avoid huge payloads
-        const chunkSize = 100;
-        for (let i = 0; i < payload.length; i += chunkSize) {
-          const chunk = payload.slice(i, i + chunkSize);
-          const { error } = await cloudClient.from(table).upsert(chunk, { onConflict: 'id' });
-          if (error) console.error('[cloud] push', table, error);
-        }
-      }
-      cloudLastSyncAt = Date.now();
-      cloudLastError = null;
-    } catch (e) {
-      console.error('[cloud] pushCloudState failed:', e);
-      cloudLastError = String(e.message || e);
-    }
-    window.__inCloudPush = false;
-    updateCloudStatusPill();
-  }
-
-  function subscribeCloudRealtime() {
-    if (!isCloudReady()) return;
-    // Tear down previous
-    cloudRealtimeChannels.forEach(ch => { try { cloudClient.removeChannel(ch); } catch(e) {} });
-    cloudRealtimeChannels = [];
-    // Subscribe to any change in our workspace
-    CLOUD_TABLES.forEach(table => {
-      const ch = cloudClient
-        .channel('rt-' + table)
-        .on('postgres_changes', {
-          event: '*', schema: 'public', table: table,
-          filter: 'workspace_id=eq.' + cloudConfig.workspaceId
-        }, payload => {
-          // On any change from another session, pull the affected slice
-          debouncedRealtimePull();
-        })
-        .subscribe();
-      cloudRealtimeChannels.push(ch);
-    });
-  }
-  let __rtPullTimer = null;
-  function debouncedRealtimePull() {
-    clearTimeout(__rtPullTimer);
-    __rtPullTimer = setTimeout(() => pullCloudState(), 500);
-  }
-
-  function updateCloudStatusPill() {
-    const el = document.getElementById('cloud-status-pill');
-    if (!el) return;
-    if (!cloudConfig) {
-      el.innerHTML = '<span class="dot"></span>local only';
-      el.className = 'cloud-status-pill';
-      el.title = 'click to connect the engine to a shared cloud backend';
-      return;
-    }
-    if (cloudSyncing) {
-      el.innerHTML = '<span class="dot"></span>syncing';
-      el.className = 'cloud-status-pill';
-      return;
-    }
-    if (cloudLastError) {
-      el.innerHTML = '<span class="dot"></span>offline';
-      el.className = 'cloud-status-pill offline';
-      el.title = cloudLastError;
-      return;
-    }
-    if (isCloudReady()) {
-      el.innerHTML = '<span class="dot"></span>synced';
-      el.className = 'cloud-status-pill online';
-      el.title = cloudLastSyncAt ? 'last sync ' + new Date(cloudLastSyncAt).toLocaleTimeString() : 'connected';
-      return;
-    }
-    el.innerHTML = '<span class="dot"></span>disconnected';
-    el.className = 'cloud-status-pill offline';
-  }
-
-  /* ===== CLOUD WIZARD · SETUP + SIGN-IN + INVITE ===== */
-  function openCloudWizard(step) {
-    // step: 'connect' | 'signin' | 'signup' | 'invite' | 'reset'
-    const existing = document.getElementById('cloud-wizard');
-    if (existing) existing.remove();
-    const cfg = cloudConfig || {};
-    const s = step || (cfg.url ? (cloudSession ? 'invite' : 'signin') : 'connect');
-
-    const wrap = document.createElement('div');
-    wrap.id = 'cloud-wizard';
-    wrap.className = 'cloud-wizard-backdrop';
-    wrap.innerHTML = renderCloudWizard(s, cfg);
-    document.body.appendChild(wrap);
-  }
-  function closeCloudWizard() {
-    const el = document.getElementById('cloud-wizard');
-    if (el) el.remove();
-  }
-  function renderCloudWizard(step, cfg) {
-    const inner = (function() {
-      if (step === 'connect') return `
-        <h2>connect to your cloud</h2>
-        <p class="subtitle">paste your supabase project url + anon key from
-          project settings → api. see <b>SUPABASE-SETUP.md</b> next to the
-          engine for the 5-step setup.</p>
-        <label>project url</label>
-        <input type="text" id="cw-url" placeholder="https://xxxxxxxx.supabase.co" value="${escape(cfg.url || '')}"/>
-        <label>anon public key</label>
-        <input type="text" id="cw-key" placeholder="eyJhbGciOi..." value="${escape(cfg.anonKey || '')}"/>
-        <div class="helper">both are safe to store client-side · row-level security controls what the anon key can do.</div>
-        <div class="cloud-wizard-actions">
-          <button class="btn-primary" onclick="cloudWizardSaveConfig()">save + continue →</button>
-          <button class="btn-ghost" onclick="closeCloudWizard()">keep working locally</button>
-        </div>
-      `;
-      if (step === 'signin') return `
-        <h2>sign in</h2>
-        <p class="subtitle">connected to <b>${escape(cfg.url || '')}</b> · sign in with your account.</p>
-        <div class="cloud-wizard-tabs">
-          <button class="cloud-wizard-tab active" onclick="openCloudWizard('signin')">sign in</button>
-          <button class="cloud-wizard-tab" onclick="openCloudWizard('signup')">create account</button>
-        </div>
-        <label>email</label>
-        <input type="email" id="cw-email" placeholder="you@company.com" value="${escape(cfg.userEmail || '')}"/>
-        <label>password</label>
-        <input type="password" id="cw-pass" placeholder="your password"/>
-        <div id="cw-msg"></div>
-        <div class="cloud-wizard-actions">
-          <button class="btn-primary" onclick="cloudWizardSignIn()">sign in</button>
-          <button class="btn-ghost" onclick="openCloudWizard('connect')">change project</button>
-          <button class="btn-ghost" onclick="closeCloudWizard()">later</button>
-        </div>
-      `;
-      if (step === 'signup') return `
-        <h2>create your account</h2>
-        <p class="subtitle">this becomes your engine owner login. a workspace is provisioned automatically.</p>
-        <div class="cloud-wizard-tabs">
-          <button class="cloud-wizard-tab" onclick="openCloudWizard('signin')">sign in</button>
-          <button class="cloud-wizard-tab active" onclick="openCloudWizard('signup')">create account</button>
-        </div>
-        <label>your name</label>
-        <input type="text" id="cw-name" placeholder="jessica magelssen"/>
-        <label>email</label>
-        <input type="email" id="cw-email" placeholder="you@company.com"/>
-        <label>password · at least 6 characters</label>
-        <input type="password" id="cw-pass" placeholder="pick a real password"/>
-        <div id="cw-msg"></div>
-        <div class="cloud-wizard-actions">
-          <button class="btn-primary" onclick="cloudWizardSignUp()">create account + workspace</button>
-          <button class="btn-ghost" onclick="openCloudWizard('connect')">change project</button>
-          <button class="btn-ghost" onclick="closeCloudWizard()">later</button>
-        </div>
-      `;
-      if (step === 'invite') return `
-        <h2>you're connected</h2>
-        <p class="subtitle">signed in as <b>${escape(cloudSession && cloudSession.user ? cloudSession.user.email : '')}</b> · workspace id <b>${escape(cfg.workspaceId || '')}</b>.</p>
-        <div class="note">every change you save now pushes to your shared workspace and appears live on any teammate's screen inside a second.</div>
-        <label>push existing local data to cloud?</label>
-        <div class="cloud-wizard-actions">
-          <button class="btn-primary" onclick="cloudWizardPushInitial()">↑ push my local data now</button>
-          <button class="btn-ghost" onclick="cloudWizardPull()">↓ pull cloud (fresh start)</button>
-        </div>
-        <label>invite a teammate</label>
-        <input type="email" id="cw-invite-email" placeholder="teammate@company.com"/>
-        <div class="helper">teammates need a supabase account with the same email · they sign in with their own password and land in your workspace.</div>
-        <div id="cw-msg"></div>
-        <div class="cloud-wizard-actions">
-          <button class="btn-primary" onclick="cloudWizardInvite()">+ add teammate</button>
-          <button class="btn-ghost" onclick="cloudWizardSignOut()">sign out</button>
-          <button class="btn-ghost" onclick="closeCloudWizard()">done</button>
-        </div>
-      `;
-      return `<h2>?</h2>`;
-    })();
-    return `<div class="cloud-wizard">${inner}</div>`;
-  }
-  function cwMsg(html, kind) {
-    const el = document.getElementById('cw-msg');
-    if (!el) return;
-    el.innerHTML = `<div class="${kind || 'note'}">${html}</div>`;
-  }
-
-  async function cloudWizardSaveConfig() {
-    const url  = (document.getElementById('cw-url').value  || '').trim().replace(/\/$/, '');
-    const key  = (document.getElementById('cw-key').value  || '').trim();
-    if (!url || !key) { alert('paste both the project url and the anon key.'); return; }
-    cloudConfig = Object.assign({}, cloudConfig || {}, { url: url, anonKey: key });
-    saveCloudConfig();
-    if (!initCloudClient()) { alert('supabase client failed to load · check your internet.'); return; }
-    // Check if a session already exists on this device
-    const { data: { session } } = await cloudClient.auth.getSession();
-    if (session) {
-      cloudSession = session;
-      await ensureWorkspaceId();
-      subscribeCloudRealtime();
-      openCloudWizard('invite');
-    } else {
-      openCloudWizard('signin');
-    }
-  }
-  async function cloudWizardSignIn() {
-    if (!cloudClient) initCloudClient();
-    const email = (document.getElementById('cw-email').value || '').trim();
-    const password = document.getElementById('cw-pass').value || '';
-    if (!email || !password) { cwMsg('email + password required', 'error'); return; }
-    const { data, error } = await cloudClient.auth.signInWithPassword({ email, password });
-    if (error) { cwMsg(error.message || 'sign in failed', 'error'); return; }
-    cloudSession = data.session;
-    cloudConfig.userEmail = email;
-    saveCloudConfig();
-    await ensureWorkspaceId();
-    await pullCloudState();
-    subscribeCloudRealtime();
-    openCloudWizard('invite');
-  }
-  async function cloudWizardSignUp() {
-    if (!cloudClient) initCloudClient();
-    const name = (document.getElementById('cw-name').value || '').trim();
-    const email = (document.getElementById('cw-email').value || '').trim();
-    const password = document.getElementById('cw-pass').value || '';
-    if (!email || password.length < 6) { cwMsg('email + password (6+ chars) required', 'error'); return; }
-    const { data, error } = await cloudClient.auth.signUp({
-      email, password,
-      options: { data: { name } }
-    });
-    if (error) { cwMsg(error.message || 'sign up failed', 'error'); return; }
-    if (data.user && !data.session) {
-      cwMsg('check your email to confirm the account, then come back and sign in.', 'success');
-      return;
-    }
-    cloudSession = data.session;
-    cloudConfig.userEmail = email;
-    saveCloudConfig();
-    // Give the trigger a moment to provision the workspace
-    await new Promise(r => setTimeout(r, 800));
-    await ensureWorkspaceId();
-    subscribeCloudRealtime();
-    openCloudWizard('invite');
-  }
-  async function cloudWizardPushInitial() {
-    cwMsg('pushing your local data up · this may take a few seconds...', 'note');
-    try {
-      await pushCloudState();
-      cwMsg('done · your workspace now holds everything from this browser.', 'success');
-    } catch (e) {
-      cwMsg('push failed: ' + (e.message || e), 'error');
-    }
-  }
-  async function cloudWizardPull() {
-    if (!confirm('this replaces your local session with whatever is in the cloud workspace. continue?')) return;
-    await pullCloudState();
-    cwMsg('pulled fresh state from cloud.', 'success');
-  }
-  async function cloudWizardInvite() {
-    const email = (document.getElementById('cw-invite-email').value || '').trim();
-    if (!email) { cwMsg('enter an email to invite', 'error'); return; }
-    // Simple approach: tell the user to have the teammate sign up, then we add them.
-    cwMsg('share your workspace id (<code>' + escape(cloudConfig.workspaceId) + '</code>) with ' + escape(email) + '. once they sign up, sign back in to add them from team access. (a proper invite email flow is a future upgrade.)', 'note');
-  }
-  async function cloudWizardSignOut() {
-    if (cloudClient) await cloudClient.auth.signOut();
-    cloudSession = null;
-    cloudRealtimeChannels.forEach(ch => { try { cloudClient.removeChannel(ch); } catch(e) {} });
-    cloudRealtimeChannels = [];
-    updateCloudStatusPill();
-    openCloudWizard('signin');
-  }
+  /* ============== CLOUD SHIM · delegates to js/cloud.js ============== */
+  function isCloudReady() { return !!(window.MagtyneCloud && MagtyneCloud.isReady()); }
+  function pushCloudState() { if (window.MagtyneCloud) MagtyneCloud.scheduleSync(); }
+  function updateCloudStatusPill() { if (window.MagtyneCloud) MagtyneCloud.renderPill(); }
+  function openCloudWizard() { switchView('users'); }
   window.openCloudWizard = openCloudWizard;
-  window.closeCloudWizard = closeCloudWizard;
 
   /* ============== AUTO-BACKUP SNAPSHOTS ============== */
   // On every load, rotate the current stored state into 3 backup slots.
@@ -20744,180 +20316,123 @@ ${linkedIdeas.length ? `
   ];
   const ALL_PERMS = PERMISSION_LIST.map(p => p.id);
 
-  function currentUser() {
-    if (!state.users || state.users.length === 0) return null;
-    return state.users.find(u => u.id === state.currentUserId) || null;
-  }
-  function isOwnerlessMode() {
-    return !state.users || state.users.length === 0;
-  }
+  function currentUser() { return (window.MagtyneCloud && MagtyneCloud.me()) || null; }
+  function isOwnerlessMode() { return !currentUser(); }
   function hasPermission(perm) {
-    if (isOwnerlessMode()) return true; // single-user mode, no gating
-    const u = currentUser();
-    if (!u) return false;
-    if (u.isOwner) return true;
+    const u = currentUser(); if (!u) return false;
+    if (u.isOwner || u.role === 'admin' || (u.permissions || []).includes('*')) return true;
     return (u.permissions || []).includes(perm);
   }
+  function signOutUser() { if (window.MagtyneCloud) MagtyneCloud.signOut(); }
 
-  async function hashPassword(pw) {
-    if (!window.crypto || !window.crypto.subtle) return 'plain:' + pw;
-    const data = new TextEncoder().encode('magtyne-engine-salt-v1:' + pw);
-    const buf = await window.crypto.subtle.digest('SHA-256', data);
-    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  function mtModal(inner) {
+    const wrap = document.createElement('div'); wrap.className = 'modal-overlay';
+    wrap.innerHTML = `<div class="modal-body" style="max-width:520px;" onclick="event.stopPropagation()"><div class="cust-form-card">${inner}</div></div>`;
+    wrap.onclick = () => wrap.remove(); document.body.appendChild(wrap); return wrap;
   }
-
-  async function addNewUser() {
-    const name = prompt('User name:');
-    if (!name) return;
-    const email = prompt('Email:');
-    if (email === null) return;
-    const pw = prompt('Set a temporary password (4+ chars):');
-    if (!pw || pw.length < 4) { toast('password too short'); return; }
-    const pwHash = await hashPassword(pw);
-    if (!state.users) state.users = [];
-    const isFirstUser = state.users.length === 0;
-    const u = {
-      id: gid(),
-      name: name.trim(),
-      email: email.trim(),
-      passwordHash: pwHash,
-      permissions: isFirstUser ? [...ALL_PERMS] : ['edit_customers', 'view_invoices', 'view_proposals', 'view_contracts'],
-      isOwner: isFirstUser,
-      createdAt: Date.now()
+  function openInviteModal() {
+    const wrap = mtModal(`
+      <h3 class="cust-form-title">+ add teammate</h3>
+      <label>name</label><input type="text" id="inv-name" placeholder="first last"/>
+      <label>email</label><input type="email" id="inv-email" placeholder="them@magtyne.com"/>
+      <label>role</label>
+      <select id="inv-role"><option value="member">member · limited by permissions</option><option value="admin">admin · everything</option></select>
+      <div id="inv-msg" style="color:var(--text-soft); font-size:12px; margin-top:8px; min-height:16px;"></div>
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button class="btn-primary" id="inv-go">create account</button>
+        <button class="btn-ghost" onclick="this.closest('.modal-overlay').remove()">cancel</button>
+      </div>`);
+    wrap.querySelector('#inv-go').onclick = async () => {
+      const name = wrap.querySelector('#inv-name').value.trim(), email = wrap.querySelector('#inv-email').value.trim(), role = wrap.querySelector('#inv-role').value;
+      const msg = wrap.querySelector('#inv-msg'); if (!email) { msg.textContent = 'email required'; return; }
+      msg.textContent = 'creating account...';
+      try {
+        const r = await MagtyneCloud.invite({ name, email, role, permissions: role === 'admin' ? ['*'] : ['view_customers', 'edit_customers', 'view_invoices', 'view_proposals', 'view_contracts'] });
+        wrap.querySelector('.cust-form-card').innerHTML = `
+          <h3 class="cust-form-title">account ready</h3>
+          <p style="font-size:13px; color:var(--text-soft);">share these once · they will be asked to set their own password on first sign in.</p>
+          <label>email</label><input type="text" readonly value="${escape(r.email)}"/>
+          <label>temporary password</label><input type="text" readonly id="inv-temp" value="${escape(r.tempPassword)}"/>
+          <div style="display:flex; gap:8px; margin-top:14px;">
+            <button class="btn-primary" onclick="navigator.clipboard.writeText(document.getElementById('inv-temp').value); toast('copied')">copy password</button>
+            <button class="btn-ghost" onclick="this.closest('.modal-overlay').remove(); renderView();">done</button>
+          </div>`;
+      } catch (e) { msg.textContent = String(e.message || e).toLowerCase(); }
     };
-    state.users.push(u);
-    if (isFirstUser) {
-      state.currentUserId = u.id;
-      toast('owner account created · you are signed in');
-    } else {
-      toast('user added · share temp password with them to sign in');
-    }
-    save();
   }
-  async function changeUserPassword(userId) {
-    const u = state.users.find(x => x.id === userId); if (!u) return;
-    const cur = currentUser();
-    // Only the user themselves or an owner may change a password
-    if (!cur || (cur.id !== userId && !cur.isOwner)) { toast('not allowed'); return; }
-    const pw = prompt('Set new password (4+ chars):');
-    if (!pw || pw.length < 4) { toast('password too short'); return; }
-    u.passwordHash = await hashPassword(pw);
-    save();
-    toast('password updated');
+  function openConfirmModal(text, onYes) {
+    const wrap = mtModal(`<h3 class="cust-form-title">${escape(text)}</h3>
+      <div style="display:flex; gap:8px; margin-top:14px;"><button class="btn-danger" id="cf-yes">yes · do it</button><button class="btn-ghost" onclick="this.closest('.modal-overlay').remove()">cancel</button></div>`);
+    wrap.querySelector('#cf-yes').onclick = () => { wrap.remove(); onYes(); };
   }
-  function updateUserField(userId, field, value) {
-    const u = state.users.find(x => x.id === userId); if (!u) return;
-    u[field] = (typeof value === 'string' ? value.trim() : value);
-    save();
+  function openPasswordModal() {
+    const wrap = mtModal(`<h3 class="cust-form-title">change password</h3>
+      <label>new password</label><input type="password" id="pw-1" placeholder="8+ characters"/>
+      <label>again</label><input type="password" id="pw-2"/>
+      <div id="pw-msg" style="color:var(--text-soft); font-size:12px; margin-top:8px; min-height:16px;"></div>
+      <div style="display:flex; gap:8px; margin-top:14px;"><button class="btn-primary" id="pw-go">save</button><button class="btn-ghost" onclick="this.closest('.modal-overlay').remove()">cancel</button></div>`);
+    wrap.querySelector('#pw-go').onclick = async () => {
+      const a = wrap.querySelector('#pw-1').value, b = wrap.querySelector('#pw-2').value, msg = wrap.querySelector('#pw-msg');
+      if (a.length < 8) { msg.textContent = '8+ characters please'; return; }
+      if (a !== b) { msg.textContent = 'passwords do not match'; return; }
+      try { await MagtyneCloud.setPassword(a); wrap.remove(); toast('password updated'); } catch (e) { msg.textContent = String(e.message || e).toLowerCase(); }
+    };
   }
-  function togglePermission(userId, perm) {
-    const u = state.users.find(x => x.id === userId); if (!u) return;
+  async function togglePermission(userId, perm) {
+    const u = MagtyneCloud.members().find(x => x.id === userId); if (!u) return;
     if (u.isOwner) { toast('owner has all permissions'); return; }
-    u.permissions = u.permissions || [];
-    if (u.permissions.includes(perm)) u.permissions = u.permissions.filter(p => p !== perm);
-    else u.permissions.push(perm);
-    save();
+    const set = new Set(u.permissions || []); if (set.has(perm)) set.delete(perm); else set.add(perm);
+    try { await MagtyneCloud.updateMember(userId, { permissions: [...set] }); renderView(); }
+    catch (e) { toast('could not update · ' + String(e.message || e).toLowerCase()); }
+  }
+  async function bulkPermission(userId, section, turnOn) {
+    const u = MagtyneCloud.members().find(x => x.id === userId); if (!u) return;
+    const inSec = PERMISSION_LIST.filter(p => p.section === section).map(p => p.id);
+    const set = new Set(u.permissions || []); inSec.forEach(p => { if (turnOn) set.add(p); else set.delete(p); });
+    try { await MagtyneCloud.updateMember(userId, { permissions: [...set] }); renderView(); toast(`${section} permissions ${turnOn ? 'granted' : 'revoked'} for ${u.name}`); }
+    catch (e) { toast('could not update'); }
   }
   function deleteUser(userId) {
-    const u = state.users.find(x => x.id === userId); if (!u) return;
-    if (u.isOwner) { toast('cannot delete the owner'); return; }
-    if (!confirm('Delete user "' + u.name + '"? They will lose all access immediately.')) return;
-    state.users = state.users.filter(x => x.id !== userId);
-    if (state.currentUserId === userId) state.currentUserId = null;
-    save();
-    toast('user deleted');
+    const u = MagtyneCloud.members().find(x => x.id === userId); if (!u || u.isOwner) return;
+    openConfirmModal('remove ' + u.name + ' from the workspace? they lose access immediately.', async () => {
+      try { await MagtyneCloud.removeMember(userId); renderView(); toast('removed'); } catch (e) { toast('could not remove'); }
+    });
   }
-  async function signInUser() {
-    const email = prompt('email:');
-    if (!email) return;
-    const u = state.users.find(x => (x.email || '').toLowerCase() === email.trim().toLowerCase());
-    if (!u) { toast('user not found'); return; }
-    const pw = prompt('password:');
-    if (!pw) return;
-    const h = await hashPassword(pw);
-    if (h !== u.passwordHash) { toast('wrong password'); return; }
-    state.currentUserId = u.id;
-    save();
-    toast('signed in as ' + u.name);
-  }
-  function signOutUser() {
-    state.currentUserId = null;
-    save();
-    toast('signed out');
-  }
-  function makeOwner(userId) {
-    const cur = currentUser();
-    if (!cur || !cur.isOwner) { toast('only owner can do that'); return; }
-    const u = state.users.find(x => x.id === userId); if (!u) return;
-    if (!confirm('Make ' + u.name + ' an owner? Owners have all permissions and cannot be deleted.')) return;
-    u.isOwner = true;
-    save();
-    toast(u.name + ' is now an owner');
+  function cancelInvite(id) {
+    MagtyneCloud.cancelInvite(id).then(() => { renderView(); toast('invite cancelled'); }).catch(() => toast('could not cancel'));
   }
 
-  /* ============== USER MANAGEMENT VIEW ============== */
   function renderUsersView(c) {
     const cur = currentUser();
-    const canManage = hasPermission('manage_users');
-
-    if (isOwnerlessMode()) {
-      c.innerHTML = `
-        <div class="toolbar">
-          <h1>team <span class="grad-text">access</span></h1>
-          <div class="spacer"></div>
-        </div>
-        <div class="cust-form-card">
-          <h3 class="cust-form-title">single-user mode · no team yet</h3>
-          <p style="color:var(--text-soft); font-size:13px; max-width:600px;">
-            the engine is currently in single-user mode · everyone with this browser sees everything. add the first user to create an owner account, then add team members with limited permissions.
-          </p>
-          <button class="btn-primary" onclick="addNewUser()" style="margin-top:14px;">+ create owner account</button>
-        </div>
-        <div class="login-warn" style="margin-top:14px;">
-          <span class="login-warn-ic">⚠</span>
-          <div>
-            <strong>This is a UX gate, not real security.</strong> all data lives in this browser unencrypted. anyone with file access can edit localStorage to bypass logins or change permissions. for real multi-user access, the engine needs a backend with proper authentication.
-          </div>
-        </div>
-      `;
-      return;
-    }
-
     if (!cur) {
-      // Signed-out state
-      c.innerHTML = `
-        <div class="toolbar">
-          <h1>sign <span class="grad-text">in</span></h1>
-          <div class="spacer"></div>
-        </div>
-        <div class="cust-form-card" style="max-width:520px; margin:0 auto;">
-          <h3 class="cust-form-title">welcome back</h3>
-          <p style="color:var(--text-soft); font-size:13px;">sign in to access the engine. ${state.users.length} user${state.users.length === 1 ? '' : 's'} on this workspace.</p>
-          <button class="btn-primary" onclick="signInUser()" style="margin-top:14px;">sign in</button>
-        </div>
-      `;
+      c.innerHTML = `<div class="toolbar"><h1>team <span class="grad-text">access</span></h1></div><div class="cust-empty">sign in to manage the team.</div>`;
       return;
     }
-
+    const canManage = hasPermission('manage_users');
+    const members = MagtyneCloud.members(), invites = MagtyneCloud.invites();
     c.innerHTML = `
       <div class="toolbar">
         <h1>team <span class="grad-text">access</span></h1>
         <div class="spacer"></div>
-        ${canManage ? '<button class="btn-primary" onclick="addNewUser()">+ add user</button>' : ''}
+        ${canManage ? '<button class="btn-primary" onclick="openInviteModal()">+ add teammate</button>' : ''}
+        <button class="btn-ghost" onclick="openPasswordModal()">change password</button>
         <button class="btn-ghost" onclick="signOutUser()">sign out · ${escape(cur.name)}</button>
       </div>
       ${!canManage ? '<div class="cust-empty">you do not have permission to manage users. ask an owner.</div>' : `
-        <div class="login-warn">
-          <span class="login-warn-ic">⚠</span>
-          <div>
-            <strong>UX gate, not real security.</strong> all data lives in this browser unencrypted. permissions hide sections in the ui but do not prevent direct localStorage access. for real auth, the engine needs a backend.
-          </div>
-        </div>
-        <div class="user-grid">
-          ${state.users.map(u => renderUserCard(u, cur)).join('')}
-        </div>
-      `}
-    `;
+        ${invites.length ? `<div class="cust-form-card" style="margin-bottom:14px;"><h3 class="cust-form-title">pending · ${invites.length}</h3>
+          ${invites.map(i => `<div style="display:flex; align-items:center; gap:10px; font-size:13px; padding:6px 0;"><span>${escape(i.name || i.email)}</span><span style="color:var(--text-soft);">${escape(i.email)} · ${escape(i.role)}</span><span class="spacer"></span><button class="btn-sm btn-ghost" onclick="cancelInvite('${i.id}')">cancel</button></div>`).join('')}
+        </div>` : ''}
+        <div class="user-grid">${members.map(u => renderUserCard(u, cur)).join('')}</div>
+      `}`;
+  }
+
+  /* ============== HEADER · current-user pill ============== */
+  function renderHeaderUserPill() {
+    const wrap = document.getElementById('header-user-pill');
+    if (!wrap) return;
+    const cur = currentUser();
+    if (!cur) { wrap.innerHTML = ''; return; }
+    wrap.innerHTML = `<button class="theme-toggle" onclick="switchView('users')" title="signed in as ${escape(cur.name)}">${avatar(cur.name)}<span style="font-size:12px;">${escape(cur.name.split(/\s+/)[0])}</span></button>`;
   }
 
   function renderUserCard(u, currentUserObj) {
@@ -20932,8 +20447,7 @@ ${linkedIdeas.length ? `
             <div class="user-email">${escape(u.email || 'no email')}</div>
           </div>
           <div style="display:flex; gap:6px;">
-            <button class="btn-sm btn-ghost" onclick="changeUserPassword('${u.id}')" title="change password">🔑</button>
-            ${!isOwner && currentUserObj.isOwner ? `<button class="btn-sm btn-ghost" onclick="makeOwner('${u.id}')" title="make owner">★</button>` : ''}
+            ${isMe ? `<button class="btn-sm btn-ghost" onclick="openPasswordModal()" title="change password">🔑</button>` : ''}
             ${!isOwner ? `<button class="btn-sm btn-danger" onclick="deleteUser('${u.id}')" title="remove">×</button>` : ''}
           </div>
         </div>
@@ -20974,21 +20488,6 @@ ${linkedIdeas.length ? `
       </div>
     `;
   }
-  function bulkPermission(userId, section, turnOn) {
-    const u = state.users.find(x => x.id === userId); if (!u) return;
-    const inSec = PERMISSION_LIST.filter(p => p.section === section).map(p => p.id);
-    if (turnOn) {
-      const set = new Set(u.permissions || []);
-      inSec.forEach(p => set.add(p));
-      u.permissions = [...set];
-    } else {
-      u.permissions = (u.permissions || []).filter(p => !inSec.includes(p));
-    }
-    save();
-    renderView();
-    toast(`${section} permissions ${turnOn ? 'granted' : 'revoked'} for ${u.name}`);
-  }
-
   function renderNoAccess(what) {
     const u = currentUser();
     return `
@@ -21002,23 +20501,6 @@ ${linkedIdeas.length ? `
   }
 
   /* ============== HEADER · current-user pill ============== */
-  function renderHeaderUserPill() {
-    const wrap = document.getElementById('header-user-pill');
-    if (!wrap) return;
-    if (isOwnerlessMode()) {
-      wrap.innerHTML = `<button class="theme-toggle" onclick="switchView('users')"><span class="icon">👤</span>set up team</button>`;
-      return;
-    }
-    const cur = currentUser();
-    if (!cur) {
-      wrap.innerHTML = `<button class="theme-toggle" onclick="signInUser()" style="background: var(--spectrum); color: white; border: none;"><span class="icon">🔑</span>sign in</button>`;
-      return;
-    }
-    wrap.innerHTML = `<button class="theme-toggle" onclick="switchView('users')" title="signed in as ${escape(cur.name)}">${avatar(cur.name)}<span style="font-size:12px;">${escape(cur.name.split(/\s+/)[0])}</span></button>`;
-  }
-
-
-
   /* ============== PROSPECTING · DATA + RANKING ============== */
   const OUTREACH_TYPES = [
     { id: 'cold-email',     label: 'cold email',       icon: '✉' },
@@ -24963,8 +24445,8 @@ and i'll tell you what we'd fix first.`,
     if (!Array.isArray(state.team.ooo))     state.team.ooo = [];
     if (!Array.isArray(state.team.events))  state.team.events = [];
     if (!state.team.ui) state.team.ui = { calMonth: null };
-    if (state.team.members.length === 0 && (state.users || []).length > 0) {
-      state.team.members = state.users.map(u => ({
+    if (state.team.members.length === 0 && window.MagtyneCloud && MagtyneCloud.members().length > 0) {
+      state.team.members = MagtyneCloud.members().map(u => ({
         id: gid(),
         name: u.name || 'unnamed',
         role: u.isOwner ? 'owner' : '',
@@ -29203,7 +28685,7 @@ and i'll tell you what we'd fix first.`,
   // wrap init in a guard so failures show the recovery panel instead of a blank page
   try {
   // First-time setup · ask for current user (in-app modal, no browser prompt)
-  if (!state.currentUser) {
+  if (!state.currentUser && !(window.MAGTYNE_CONFIG && MAGTYNE_CONFIG.supabaseKey)) {
     setTimeout(() => { try { showWelcomeModal(); } catch(e) { console.error(e); } }, 400);
   }
   migrateTitles();
@@ -29231,15 +28713,16 @@ and i'll tell you what we'd fix first.`,
   refreshAll();
   try { initRewriteFloat(); } catch (e) { console.error('rewrite float init failed:', e); }
   // Boot cloud sync if configured · defer until supabase-js loads
-  const bootCloudWhenReady = () => {
-    if (window.supabase && window.supabase.createClient) {
-      bootCloud().then(() => updateCloudStatusPill());
-    } else {
-      setTimeout(bootCloudWhenReady, 300);
-    }
-  };
-  bootCloudWhenReady();
-  updateCloudStatusPill();
+  if (window.MagtyneCloud) {
+    MagtyneCloud.boot({
+      getState: () => state,
+      gid: gid,
+      afterRemoteApply: () => { try { refreshAll(); } catch (e) { console.error(e); } }
+    }).catch(e => console.error('[cloud] boot', e));
+    MagtyneCloud.onMembersChanged(() => {
+      try { renderHeaderUserPill(); if (currentView === 'users') renderView(); } catch (e) {}
+    });
+  }
 
   // Close notification panel on outside click
   document.addEventListener('click', (e) => {
