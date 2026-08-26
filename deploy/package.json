@@ -1,0 +1,10 @@
+{
+  "name": "magtyne-engine-deploy",
+  "private": true,
+  "version": "1.0.0",
+  "description": "vercel build source: assembles the published site bundle from supabase site_files",
+  "scripts": {
+    "build": "node build.js"
+  },
+  "engines": { "node": ">=20" }
+}
