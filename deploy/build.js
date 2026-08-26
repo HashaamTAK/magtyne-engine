@@ -1,13 +1,36 @@
-/* magtyne engine · vercel build step
- * pulls the published site bundle out of supabase `site_files` (public read) and writes it to public/.
- * this is the deploy source when no git remote is linked (see DEPLOY.md) · keep it dependency-free.
+/* magtyne engine · vercel build step (used only when the vercel project is NOT git-linked)
+ * source of truth is the git repo: clone it and copy public/ into place.
+ * fallback: the supabase `site_files` bundle (see scripts/publish-bundle.js) when SITE_REPO is empty.
+ * keep it dependency-free.
  */
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const { execSync } = require('child_process');
+const OUT = path.join(__dirname, 'public');
+const REPO = process.env.SITE_REPO === undefined ? 'https://github.com/HashaamTAK/magtyne-engine.git' : process.env.SITE_REPO;
+const BRANCH = process.env.SITE_BRANCH || 'main';
 const URL_ = process.env.SUPABASE_URL || 'https://xwgjmplamqymfrddhrrd.supabase.co';
 const KEY = process.env.SUPABASE_KEY || 'sb_publishable_7j8lKXt-GmzfDX-PkfO7Pg_sIGVCr8o';
-const OUT = path.join(__dirname, 'public');
 
-(async () => {
+function copyDir(src, dest) {
+  fs.mkdirSync(dest, { recursive: true });
+  for (const e of fs.readdirSync(src, { withFileTypes: true })) {
+    const s = path.join(src, e.name), d = path.join(dest, e.name);
+    if (e.isDirectory()) copyDir(s, d); else fs.copyFileSync(s, d);
+  }
+}
+
+async function fromGit() {
+  const tmp = path.join(__dirname, '.src');
+  fs.rmSync(tmp, { recursive: true, force: true });
+  execSync(`git clone --depth 1 --branch ${BRANCH} ${REPO} "${tmp}"`, { stdio: 'inherit' });
+  const sha = execSync('git rev-parse --short HEAD', { cwd: tmp }).toString().trim();
+  fs.rmSync(OUT, { recursive: true, force: true });
+  copyDir(path.join(tmp, 'public'), OUT);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log(`assembled public/ from ${REPO}@${BRANCH} (${sha})`);
+}
+
+async function fromSupabase() {
   const list = await fetch(`${URL_}/rest/v1/site_files?select=path,encoding,sha256,bytes`, { headers: { apikey: KEY } }).then(r => r.json());
   if (!Array.isArray(list) || list.length === 0) throw new Error('site_files is empty · run scripts/publish-bundle.js first');
   fs.rmSync(OUT, { recursive: true, force: true });
@@ -19,7 +42,8 @@ const OUT = path.join(__dirname, 'public');
     const dest = path.join(OUT, f.path);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, buf);
-    console.log('  ↓', f.path, buf.length, 'bytes');
   }
-  console.log(`assembled ${list.length} files into public/`);
-})().catch(e => { console.error(e); process.exit(1); });
+  console.log(`assembled ${list.length} files into public/ from supabase site_files`);
+}
+
+(REPO ? fromGit() : fromSupabase()).catch(e => { console.error(e); process.exit(1); });
