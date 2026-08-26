@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Magtyne brand starter · living style guide</title>
+<link rel="stylesheet" href="magtyne.css" />
+<style>
+  body { padding: 24px 28px 96px; max-width: 1240px; margin: 0 auto; }
+  .swatch { width: 56px; height: 56px; border-radius: 8px; box-shadow: var(--shadow-1); }
+  .swatch-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin: 16px 0; }
+  .swatch-item { font-size: 12px; color: var(--body); }
+  .swatch-item .hex { font-family: ui-monospace, monospace; font-size: 11px; color: var(--ink-2); margin-top: 4px; }
+  .swatch-item .label { font-weight: 700; color: var(--ink-2); margin-top: 4px; font-size: 12px; }
+  .demo { padding: 32px 0; }
+  .demo + .demo { border-top: 1px dashed var(--line); }
+  .demo-label { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; color: var(--body); margin-bottom: 16px; }
+</style>
+</head>
+<body>
+
+<!-- ============ BRAND BAR ============ -->
+<div class="brandbar">
+  <div class="wordmark">
+    <img src="assets/magtyne-mark.png" alt="magtyne" />
+    <span class="word">magtyne</span>
+  </div>
+  <div class="crumb">brand starter · living style guide</div>
+</div>
+
+<!-- ============ HERO · the one gradient moment ============ -->
+<div class="hero">
+  <span class="eyebrow">starter kit · drop into any project</span>
+  <h1>Use this as your starting point.</h1>
+  <p class="lede">Every component below is brand-ready. Copy what you need, swap the content, ship. Amenti Bold headlines. Quicksand body. Magtyne palette. Solid color blocks by default — gradients reserved for emphasis like this hero.</p>
+  <div class="meta">
+    <span><b>Headings</b> Amenti Bold</span>
+    <span><b>Body</b> Quicksand</span>
+    <span><b>Palette</b> magenta · teal · orange · midnight</span>
+    <span><b>Spacing</b> 8-pt scale</span>
+  </div>
+</div>
+
+<!-- ============ KPI GRID ============ -->
+<div class="kpis">
+  <div class="kpi action"><div class="v">268 hrs</div><div class="l">primary metric · magenta</div></div>
+  <div class="kpi warmth"><div class="v">$87,350</div><div class="l">warm anchor · open horizon</div></div>
+  <div class="kpi system"><div class="v">18–22 mo</div><div class="l">systems metric · seafoam</div></div>
+  <div class="kpi energy"><div class="v">10 wks</div><div class="l">action accent · tangerine</div></div>
+</div>
+
+<!-- ============ DEMO · color tokens ============ -->
+<div class="demo">
+  <div class="demo-label">Section · color tokens</div>
+  <span class="eyebrow">design tokens</span>
+  <h2>Color palette.</h2>
+  <p class="lede">Every color has a job. Lead with white + magenta + teal + orange. Use midnight only when authority calls for it.</p>
+
+  <h3 style="color: var(--pop);">Primary · lead the brand</h3>
+  <div class="swatch-row">
+    <div class="swatch-item"><div class="swatch" style="background: var(--pop);"></div><div class="label">Scrollstop</div><div class="hex">#DB1374</div></div>
+    <div class="swatch-item"><div class="swatch" style="background: var(--seafoam);"></div><div class="label">Seafoam</div><div class="hex">#43AAAD</div></div>
+    <div class="swatch-item"><div class="swatch" style="background: var(--tangerine);"></div><div class="label">Tangerine</div><div class="hex">#FF9608</div></div>
+    <div class="swatch-item"><div class="swatch" style="background: var(--pure); border: 1px solid var(--line);"></div><div class="label">Pure</div><div class="hex">#FFFFFF</div></div>
+  </div>
+
+  <h3>Secondary · support, never dominate</h3>
+  <div class="swatch-row">
+    <div class="swatch-item"><div class="swatch" style="background: var(--aqua);"></div><div class="label">Aqua Mist</div><div class="hex">#67C6CC</div></div>
+    <div class="swatch-item"><div class="swatch" style="background: var(--dandelion);"></div><div class="label">Dandelion</div><div class="hex">#FABA19</div></div>
+    <div class="swatch-item"><div class="swatch" style="background: var(--horizon);"></div><div class="label">Open Horizon</div><div class="hex">#F79020</div></div>
+    <div class="swatch-item"><div class="swatch" style="background: var(--sunbaked);"></div><div class="label">Sunbaked</div><div class="hex">#F37221</div></div>
+    <div class="swatch-item"><div class="swatch" style="background: var(--baseline); border: 1px solid var(--line);"></div><div class="label">Baseline</div><div class="hex">#ECE8E9</div></div>
+    <div class="swatch-item"><div class="swatch" style="background: var(--midnight);"></div><div class="label">Midnight</div><div class="hex">#203D50</div></div>
+  </div>
+</div>
+
+<!-- ============ DEMO · typography ============ -->
+<div class="demo">
+  <div class="demo-label">Section · typography</div>
+  <h2>Typography.</h2>
+  <p class="lede">Amenti Bold headlines. Quicksand body. Sentence case by default — lowercase only for brand-forward moments.</p>
+
+  <h1 style="margin: 24px 0 8px;">H1 · the big statement.</h1>
+  <h2 style="margin: 0 0 8px;">H2 · the section header.</h2>
+  <h3 style="margin: 0 0 8px;">H3 · a Quicksand bold subhead in teal</h3>
+  <p class="lede">The lede — large body type that does headline-adjacent work. Use under every H2.</p>
+  <p>Body copy in Quicksand. Em-dashes — like this — and semicolons; they're part of the voice. Inline <b>bold</b> uses the ink color. Inline <code>code</code> uses the soft surface.</p>
+  <span class="eyebrow">an eyebrow label · uppercase, tracked, magenta</span>
+</div>
+
+<!-- ============ DEMO · cards & blocks ============ -->
+<div class="demo">
+  <div class="demo-label">Section · cards + solid blocks</div>
+  <h2>Cards and blocks.</h2>
+  <p class="lede">Cards = white surface, soft shadow, hairline border. Blocks = solid color, white text. Both are 8-pt aligned. Both use 13–20px radii.</p>
+
+  <h3 style="color: var(--pop);">White cards with colored labels</h3>
+  <div class="grid-2">
+    <div class="card system">
+      <div class="label">Card · system label</div>
+      <p>White surface, soft shadow, hairline border. Label color matches the card's modifier class (system → teal).</p>
+    </div>
+    <div class="card action">
+      <div class="label">Card · action label</div>
+      <p>Use these for content tiles, info groupings, side-by-side comparisons.</p>
+    </div>
+  </div>
+
+  <h3 style="color: var(--seafoam);">Solid color blocks</h3>
+  <div class="grid-4">
+    <div class="block action">
+      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;opacity:.85;margin-bottom:var(--s-8);">Adult</div>
+      <h3 style="color:white;font-family:var(--font-heading);font-size:24px;font-weight:700;margin:0 0 var(--s-16);">7 programs</h3>
+      <p style="color:rgba(255,255,255,0.92);margin:0;font-size:14px;">Magenta block. Use for emphasis groups.</p>
+    </div>
+    <div class="block system">
+      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;opacity:.85;margin-bottom:var(--s-8);">Youth</div>
+      <h3 style="color:white;font-family:var(--font-heading);font-size:24px;font-weight:700;margin:0 0 var(--s-16);">5 programs</h3>
+      <p style="color:rgba(255,255,255,0.92);margin:0;font-size:14px;">Teal block. Systems and structure.</p>
+    </div>
+    <div class="block energy">
+      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;opacity:.85;margin-bottom:var(--s-8);">Business</div>
+      <h3 style="color:white;font-family:var(--font-heading);font-size:24px;font-weight:700;margin:0 0 var(--s-16);">5 services</h3>
+      <p style="color:rgba(255,255,255,0.92);margin:0;font-size:14px;">Tangerine. Action accent.</p>
+    </div>
+    <div class="block authority">
+      <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;opacity:.85;margin-bottom:var(--s-8);">Authority</div>
+      <h3 style="color:white;font-family:var(--font-heading);font-size:24px;font-weight:700;margin:0 0 var(--s-16);">4 bodies</h3>
+      <p style="color:rgba(255,255,255,0.92);margin:0;font-size:14px;">Midnight. Use sparingly.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DEMO · pills + buttons + alerts ============ -->
+<div class="demo">
+  <div class="demo-label">Section · pills, buttons, alerts</div>
+  <h2>Pills, buttons, alerts.</h2>
+
+  <h3>Pills</h3>
+  <div style="display:flex; gap:8px; flex-wrap:wrap; margin: 16px 0;">
+    <span class="pill action">action</span>
+    <span class="pill system">system</span>
+    <span class="pill warmth">warmth</span>
+    <span class="pill muted">muted</span>
+  </div>
+
+  <h3>Buttons</h3>
+  <div style="display:flex; gap:12px; flex-wrap:wrap; margin: 16px 0;">
+    <button class="button primary">Primary CTA →</button>
+    <button class="button secondary">Secondary</button>
+    <button class="button tertiary">Tertiary</button>
+  </div>
+
+  <h3>Alerts</h3>
+  <div class="alert warn"><b>Warning · </b>Use for risk flags, timeline warnings, anything orange-coded.</div>
+  <div class="alert info"><b>Info · </b>Use for context, helpful notes, teal-coded insights.</div>
+  <div class="alert dec"><b>Decision · </b>Use for decisions needed before kickoff. Magenta-coded.</div>
+</div>
+
+<!-- ============ DEMO · tables + lists ============ -->
+<div class="demo">
+  <div class="demo-label">Section · tables + lists</div>
+  <h2>Tables and lists.</h2>
+
+  <h3>A standard table</h3>
+  <table>
+    <thead><tr><th>Component</th><th>Description</th><th class="num">Investment</th></tr></thead>
+    <tbody>
+      <tr><td><b>Item one</b></td><td>What this thing is.</td><td class="num">$2,000</td></tr>
+      <tr><td><b>Item two</b></td><td>Another thing on the line.</td><td class="num">$2,500</td></tr>
+      <tr class="tot"><td><b>TOTAL</b></td><td></td><td class="num">$4,500</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="color: var(--tangerine);">Deliverable list with arrow markers</h3>
+  <ul class="deliverables">
+    <li>An arrow-prefixed item</li>
+    <li>Another arrow-prefixed item — use these for "what you get" lists</li>
+    <li>Replaces standard bullets in brand-forward contexts</li>
+  </ul>
+
+  <h3>Numbered steps</h3>
+  <ol class="steps">
+    <li>Step one with a leading-zero numeral in Amenti Bold magenta.</li>
+    <li>Step two — use these for sequential next-step lists.</li>
+    <li>Step three.</li>
+  </ol>
+</div>
+
+<!-- ============ DEMO · phase timeline ============ -->
+<div class="demo">
+  <div class="demo-label">Section · phase timeline</div>
+  <h2>Phase timeline.</h2>
+  <p class="lede">Four solid-color blocks for a roadmap or sequential plan. Magenta · Horizon · Dandelion · Seafoam.</p>
+  <div class="timeline">
+    <div class="phase p1">
+      <div class="n">PHASE 01</div>
+      <div class="t">Audit + planning</div>
+      <div class="d">Full audit, sitemap, content strategy, intake mapping.</div>
+      <div class="dur">2–3 weeks</div>
+    </div>
+    <div class="phase p2">
+      <div class="n">PHASE 02</div>
+      <div class="t">UX, design + build</div>
+      <div class="d">Wireframes, design system, theme, content migration.</div>
+      <div class="dur">5–7 weeks</div>
+    </div>
+    <div class="phase p3">
+      <div class="n">PHASE 03</div>
+      <div class="t">Intake + automation</div>
+      <div class="d">Forms, confirmations, reminders, staff notifications.</div>
+      <div class="dur">3–4 weeks</div>
+    </div>
+    <div class="phase p4">
+      <div class="n">PHASE 04</div>
+      <div class="t">Reporting + launch</div>
+      <div class="d">Dashboards, QA, training, launch, post-launch support.</div>
+      <div class="dur">2–3 weeks</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DEMO · pillars (How we get there) ============ -->
+<div class="demo">
+  <div class="demo-label">Section · pillar cards (four-pillar layout)</div>
+  <h2>Pillar cards.</h2>
+  <p class="lede">2×2 grid of capability cards. Each has an eyebrow, an icon (inline SVG with two-color brand palette), a headline, a blurb, and a "see what's included →" CTA that can open a modal.</p>
+
+  <div class="pillars">
+    <article class="pillar">
+      <div class="pillar-eyebrow">PILLAR 01</div>
+      <div class="pillar-icon system"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+      <h3 class="pillar-title">Pillar headline</h3>
+      <p class="pillar-blurb">A short paragraph that explains what this pillar delivers and who it's for.</p>
+      <button class="pillar-cta system">See what's included <span>→</span></button>
+    </article>
+
+    <article class="pillar">
+      <div class="pillar-eyebrow" style="color:var(--pop);">PILLAR 02</div>
+      <div class="pillar-icon action"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></div>
+      <h3 class="pillar-title">Another pillar</h3>
+      <p class="pillar-blurb">Same shape — different color, different content. Match the icon background tint to the pillar's role color.</p>
+      <button class="pillar-cta action">See what's included <span>→</span></button>
+    </article>
+
+    <article class="pillar">
+      <div class="pillar-eyebrow" style="color:var(--horizon);">PILLAR 03</div>
+      <div class="pillar-icon warmth"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/></svg></div>
+      <h3 class="pillar-title">Warmth pillar</h3>
+      <p class="pillar-blurb">Use the Open Horizon / Tangerine palette for action-coded pillars.</p>
+      <button class="pillar-cta warmth">See what's included <span>→</span></button>
+    </article>
+
+    <article class="pillar">
+      <div class="pillar-eyebrow" style="color:var(--midnight);">PILLAR 04</div>
+      <div class="pillar-icon authority"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="3" y1="20" x2="21" y2="20"/></svg></div>
+      <h3 class="pillar-title">Authority pillar</h3>
+      <p class="pillar-blurb">Midnight Core for the proof / leadership / governance role.</p>
+      <button class="pillar-cta authority">See what's included <span>→</span></button>
+    </article>
+  </div>
+</div>
+
+<!-- ============ DEMO · path cards ============ -->
+<div class="demo">
+  <div class="demo-label">Section · path cards (investment paths)</div>
+  <h2>Path cards.</h2>
+  <p class="lede">Three options, middle card highlighted as recommended with a magenta gradient + floating "Recommended" badge. Use anywhere you want a pricing-tier picker.</p>
+
+  <div class="paths">
+    <button class="path-card">
+      <span class="path-eyebrow">PATH 01</span>
+      <span class="path-title">Foundation</span>
+      <span class="path-price">$45,000</span>
+    </button>
+    <button class="path-card recommended">
+      <span class="rec-badge">RECOMMENDED</span>
+      <span class="path-eyebrow">PATH 02</span>
+      <span class="path-title">Complete transformation</span>
+      <span class="path-price">$72,000</span>
+    </button>
+    <button class="path-card">
+      <span class="path-eyebrow">PATH 03</span>
+      <span class="path-title">Full digital operating system</span>
+      <span class="path-price">$98,000</span>
+    </button>
+  </div>
+</div>
+
+<hr class="section-divider" />
+<p style="text-align:center;color:var(--body);font-size:13px;">
+  <i>magtyne brand starter · drop the CSS + fonts + assets into any new project</i>
+</p>
+
+</body>
+</html>

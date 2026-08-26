@@ -1,0 +1,1766 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>magtyne · credibility + inbound growth tracker</title>
+<link rel="stylesheet" href="magtyne.css" />
+<style>
+  body { padding: 24px 28px 96px; max-width: 1240px; margin: 0 auto; }
+
+  /* scorecard */
+  .scorecard { display: grid; grid-template-columns: 240px 1fr 80px; gap: var(--s-16); align-items: center; padding: var(--s-16) var(--s-24); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--pure); margin-bottom: var(--s-8); }
+  .scorecard .label { font-weight: 700; color: var(--ink-2); font-size: 14px; }
+  .scorecard .bar-wrap { height: 8px; background: var(--soft); border-radius: var(--r-pill); overflow: hidden; }
+  .scorecard .bar { height: 100%; border-radius: var(--r-pill); }
+  .scorecard .score { font-family: var(--font-heading); font-size: 20px; color: var(--ink-2); text-align: right; }
+
+  /* checklist with step-by-step */
+  .checklist { padding-left: 0; list-style: none; margin: var(--s-16) 0; }
+  .checklist > li { padding: var(--s-24); border: 1px solid var(--line); border-radius: var(--r-lg); margin-bottom: 12px; background: var(--pure); transition: background 180ms, border-color 180ms; }
+  .checklist > li:hover { border-color: var(--seafoam); }
+  .checklist > li.done { background: rgba(67,170,173,0.04); border-color: rgba(67,170,173,0.3); }
+  .check-head { display: flex; gap: var(--s-16); align-items: flex-start; cursor: pointer; }
+  .check-head .box { width: 24px; height: 24px; border: 2px solid var(--line); border-radius: 5px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 180ms; margin-top: 1px; }
+  .checklist > li.done .check-head .box { background: var(--seafoam); border-color: var(--seafoam); }
+  .checklist > li.done .check-head .box::after { content: "✓"; color: white; font-weight: 700; font-size: 14px; }
+  .check-head .title { flex: 1; font-size: 16px; font-weight: 700; line-height: 1.35; color: var(--ink-2); }
+  .checklist > li.done .check-head .title { text-decoration: line-through; color: var(--body); opacity: 0.75; }
+  .check-head .why { font-size: 12px; font-weight: 500; color: var(--body); margin-top: 4px; }
+
+  /* step list */
+  .steps-block { margin-top: var(--s-16); padding-top: var(--s-16); border-top: 1px dashed var(--line); }
+  .step { display: grid; grid-template-columns: 28px 1fr; gap: var(--s-16); padding: 10px 0; border-bottom: 1px solid var(--soft); }
+  .step:last-child { border-bottom: none; }
+  .step-num { font-family: var(--font-heading); font-size: 14px; color: var(--pop); font-weight: 700; text-align: center; padding-top: 1px; }
+  .step-text { font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+  .step-text a { color: var(--seafoam); text-decoration: none; font-weight: 600; border-bottom: 1px solid rgba(67,170,173,0.3); transition: border-color 180ms; }
+  .step-text a:hover { border-color: var(--seafoam); }
+
+  /* links block */
+  .links-block { padding: var(--s-24); border-radius: var(--r-lg); background: var(--soft); margin: var(--s-32) 0; }
+  .links-block .label { display: block; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--body); font-weight: 700; margin-bottom: var(--s-16); }
+  .links-block a { display: inline-block; margin: 4px 12px 4px 0; padding: 6px 14px; background: var(--pure); border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--ink-2); font-size: 13px; font-weight: 600; text-decoration: none; transition: all 180ms; }
+  .links-block a:hover { background: var(--seafoam); color: white; border-color: var(--seafoam); }
+
+  /* gap matrix */
+  .gap-matrix { display: grid; gap: var(--s-8); margin: var(--s-24) 0; }
+  .gap-row { display: grid; grid-template-columns: 32px 1fr 120px 80px; gap: var(--s-16); padding: var(--s-16); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--pure); align-items: center; }
+  .gap-row .num { font-family: var(--font-heading); font-size: 20px; color: var(--pop); }
+  .gap-row .title { font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+  .gap-row .title b { color: var(--ink-2); display: block; margin-bottom: 4px; }
+  .gap-row .effort { font-size: 12px; padding: 4px 10px; border-radius: var(--r-pill); background: var(--soft); color: var(--body); text-align: center; font-weight: 600; }
+  .gap-row .impact { font-size: 11px; padding: 4px 10px; border-radius: var(--r-pill); font-weight: 700; text-align: center; letter-spacing: 0.06em; }
+  .impact.high { background: rgba(219,19,116,0.10); color: var(--pop); }
+  .impact.med { background: rgba(247,144,32,0.14); color: var(--horizon); }
+
+  /* campaign cards */
+  .campaign { padding: var(--s-32); border-radius: var(--r-xl); margin-bottom: var(--s-24); }
+  .campaign.a { background: var(--grad-action); color: white; }
+  .campaign.b { background: var(--seafoam); color: white; }
+  .campaign.c { background: var(--midnight); color: white; }
+  .campaign h3 { color: white; font-family: var(--font-heading); font-size: 28px; margin: 0 0 var(--s-8); }
+  .campaign .tag { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; font-weight: 700; margin-bottom: var(--s-16); }
+  .campaign p { margin: 0 0 var(--s-16); line-height: 1.55; opacity: 0.95; font-size: 15px; }
+  .campaign .footer-row { display: flex; gap: var(--s-16); padding-top: var(--s-16); border-top: 1px solid rgba(255,255,255,0.2); font-size: 13px; opacity: 0.9; flex-wrap: wrap; }
+  .campaign .step { border-bottom-color: rgba(255,255,255,0.15); }
+  .campaign .step-num { color: white; opacity: 0.85; }
+  .campaign .step-text { color: white; }
+  .campaign .step-text a { color: white; border-bottom-color: rgba(255,255,255,0.5); }
+
+  /* progress meter */
+  .progress-meter { padding: var(--s-32); background: var(--pure); border: 1px solid var(--line); border-radius: var(--r-xl); margin: var(--s-24) 0; }
+  .progress-meter .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--s-16); }
+  .progress-meter .label { font-family: var(--font-heading); font-size: 24px; color: var(--ink-2); }
+  .progress-meter .pct { font-family: var(--font-heading); font-size: 32px; color: var(--pop); }
+  .progress-meter .bar-outer { height: 12px; background: var(--soft); border-radius: var(--r-pill); overflow: hidden; }
+  .progress-meter .bar-inner { height: 100%; background: var(--grad-action); border-radius: var(--r-pill); transition: width 300ms; }
+
+  .reset-btn { background: transparent; border: 1px solid var(--line); padding: 8px 16px; border-radius: var(--r-md); cursor: pointer; font-family: var(--font-body); font-size: 13px; color: var(--body); }
+  .reset-btn:hover { background: var(--soft); color: var(--ink-2); }
+
+  /* track header */
+  .track-head { padding: var(--s-24); border-radius: var(--r-lg); margin: var(--s-32) 0 var(--s-16); }
+  .track-head.t1 { background: rgba(219,19,116,0.05); border-left: 4px solid var(--pop); }
+  .track-head.t2 { background: rgba(247,144,32,0.06); border-left: 4px solid var(--horizon); }
+  .track-head.t3 { background: rgba(67,170,173,0.05); border-left: 4px solid var(--seafoam); }
+  .track-head.t4 { background: rgba(32,61,80,0.05); border-left: 4px solid var(--midnight); }
+  .track-head h3 { margin: 0 0 8px; font-family: var(--font-heading); font-size: 24px; color: var(--ink-2); }
+  .track-head p { margin: 0; font-size: 14px; color: var(--body); line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<!-- ============ BRAND BAR ============ -->
+<div class="brandbar">
+  <div class="wordmark">
+    <img src="assets/magtyne-mark.png" alt="magtyne" />
+    <span class="word">magtyne</span>
+  </div>
+  <div class="crumb">credibility + inbound growth tracker · 90 days</div>
+</div>
+
+<!-- ============ HERO ============ -->
+<div class="hero">
+  <span class="eyebrow">audit + plan · may 12 → aug 12, 2026</span>
+  <h1>build the credibility surface area that turns inbound into pipeline.</h1>
+  <p class="lede">Every item on this tracker is a real task with numbered steps and links to where to do the work. Click into each tab. Open the steps. Click the links. Mark items done. The team can keep this open and chip through 90 days of work.</p>
+  <div class="meta">
+    <span><b>Primary outcome</b> Qualified inbound pipeline</span>
+    <span><b>Audit score</b> 4.7 / 10</span>
+    <span><b>Window</b> 90 days</span>
+    <span><b>Owners</b> Jessica + Addison</span>
+  </div>
+</div>
+
+<!-- ============ KPI GRID ============ -->
+<div class="kpis">
+  <div class="kpi action"><div class="v">4.7<span style="font-size:24px;">/10</span></div><div class="l">credibility readiness</div></div>
+  <div class="kpi warmth"><div class="v">10</div><div class="l">priority gaps to close</div></div>
+  <div class="kpi system"><div class="v">90<span style="font-size:24px;">d</span></div><div class="l">to inbound pipeline</div></div>
+  <div class="kpi energy"><div class="v">30+</div><div class="l">target diagnostic submissions</div></div>
+</div>
+
+<!-- ============ TABS ============ -->
+<div class="tabs" role="tablist">
+  <button class="tab" aria-selected="true" data-panel="p1">audit</button>
+  <button class="tab" aria-selected="false" data-panel="p2">top 10 gaps</button>
+  <button class="tab" aria-selected="false" data-panel="p3">days 1–7</button>
+  <button class="tab" aria-selected="false" data-panel="p4">30-day sprint</button>
+  <button class="tab" aria-selected="false" data-panel="p5">90-day build</button>
+  <button class="tab" aria-selected="false" data-panel="p6">campaigns</button>
+  <button class="tab" aria-selected="false" data-panel="p8">seo + analytics</button>
+  <button class="tab" aria-selected="false" data-panel="p9">social growth</button>
+  <button class="tab" aria-selected="false" data-panel="p7">measurement</button>
+</div>
+
+<!-- ============ PANEL 1 · AUDIT ============ -->
+<section class="panel" id="p1" aria-hidden="false">
+  <span class="eyebrow">part one</span>
+  <h2>the audit, scored.</h2>
+  <p class="lede">Nine fronts measured against the credibility-ready inbound standard: can a right-fit prospect decide, in under five minutes, whether to take a call?</p>
+
+  <div style="margin-top: 32px;">
+    <div class="scorecard">
+      <span class="label">Voice canon (Notion)</span>
+      <div class="bar-wrap"><div class="bar" style="width: 70%; background: var(--seafoam);"></div></div>
+      <span class="score">7 / 10</span>
+    </div>
+    <div class="scorecard">
+      <span class="label">Live website</span>
+      <div class="bar-wrap"><div class="bar" style="width: 50%; background: var(--horizon);"></div></div>
+      <span class="score">5 / 10</span>
+    </div>
+    <div class="scorecard">
+      <span class="label">Proof + case studies</span>
+      <div class="bar-wrap"><div class="bar" style="width: 30%; background: var(--pop);"></div></div>
+      <span class="score">3 / 10</span>
+    </div>
+    <div class="scorecard">
+      <span class="label">LinkedIn (company page)</span>
+      <div class="bar-wrap"><div class="bar" style="width: 40%; background: var(--horizon);"></div></div>
+      <span class="score">4 / 10</span>
+    </div>
+    <div class="scorecard">
+      <span class="label">LinkedIn (founder voice)</span>
+      <div class="bar-wrap"><div class="bar" style="width: 50%; background: var(--horizon);"></div></div>
+      <span class="score">5 / 10</span>
+    </div>
+    <div class="scorecard">
+      <span class="label">Instagram + social</span>
+      <div class="bar-wrap"><div class="bar" style="width: 70%; background: var(--seafoam);"></div></div>
+      <span class="score">7 / 10</span>
+    </div>
+    <div class="scorecard">
+      <span class="label">SEO + organic search</span>
+      <div class="bar-wrap"><div class="bar" style="width: 40%; background: var(--horizon);"></div></div>
+      <span class="score">4 / 10</span>
+    </div>
+    <div class="scorecard">
+      <span class="label">Pricing + qualification</span>
+      <div class="bar-wrap"><div class="bar" style="width: 20%; background: var(--pop);"></div></div>
+      <span class="score">2 / 10</span>
+    </div>
+    <div class="scorecard">
+      <span class="label">Competitive differentiation</span>
+      <div class="bar-wrap"><div class="bar" style="width: 50%; background: var(--horizon);"></div></div>
+      <span class="score">5 / 10</span>
+    </div>
+  </div>
+
+  <div class="alert dec" style="margin-top: 32px;">
+    <b>Verdict · </b>You have category-level capability. You do not yet have a category-level position attached to it in public. The work for the next 90 days closes that gap.
+  </div>
+
+  <h3 style="color: var(--pop); margin-top: 48px;">What's costing you qualified inbound right now</h3>
+  <ul class="deliverables">
+    <li>The homepage promises a lot and proves little — 18 instances of "marketing," 8 service categories, an "unfair advantage" claim, and four stats ($30M / 17 / 52% / 5→5,000) with no source.</li>
+    <li>Seven of nine homepage testimonials are pre-Magtyne LinkedIn recommendations of Jessica or Addison from previous roles, not actual Magtyne client outcomes.</li>
+    <li>One CTA on the entire site (contact form). No diagnostic, no lead magnet, no pricing signal, no second step for buyers who are not yet ready to talk.</li>
+    <li>"Who we're for" is everyone — founders to enterprise, SaaS to services, with or without a team. Inbound does not work for everyone.</li>
+    <li>Two strong Notion case studies (<a href="https://www.notion.so/3066cfdc72b98029a398d60dfb36174e" target="_blank">A Website That Turns Browsers into Buyers</a>, <a href="https://www.notion.so/3066cfdc72b9807ba166f94f2a7f3ac0" target="_blank">Digitalizing Forms and Application Intakes</a>) sit in Review status and are not on the website.</li>
+    <li>The blog has 3 posts in 2026, no founder byline, no consistent cadence.</li>
+    <li>Footer reads © 2025. It is May 2026.</li>
+    <li>The "schedule" link in the nav points to an empty anchor — it does not open anything.</li>
+    <li>The current <a href="https://www.notion.so/2fd6cfdc72b980478afec25cbdd6ec2c" target="_blank">Brand Intelligence System (Apr 2026)</a> and the older <a href="https://www.notion.so/21d6cfdc72b98074a9b1d9e65720a3ca" target="_blank">Magtyne Voice doc (Feb 2026)</a> contradict each other. The team is drafting from two voice sources.</li>
+  </ul>
+
+  <div class="links-block" style="margin-top: 48px;">
+    <span class="label">Key Notion + public references used in this audit</span>
+    <a href="https://www.notion.so/34e656817ba640658ff031d754cf19c6" target="_blank">Magtyne Master Vault →</a>
+    <a href="https://www.notion.so/2fd6cfdc72b980478afec25cbdd6ec2c" target="_blank">Brand Intelligence System →</a>
+    <a href="https://www.notion.so/2396cfdc72b9815ca661d9b7dd2160ba" target="_blank">Services (Notion) →</a>
+    <a href="https://www.notion.so/2396cfdc72b98133a290c42d67f178a4" target="_blank">Portfolio / Case Studies →</a>
+    <a href="https://www.notion.so/7ce6cfdc72b9831e8a96016b49c03be3" target="_blank">Testimonials →</a>
+    <a href="https://magtyne.com/" target="_blank">magtyne.com →</a>
+    <a href="https://magtyne.com/magtyne-clients-results/" target="_blank">Clients & Results page →</a>
+    <a href="https://www.linkedin.com/company/magtyne" target="_blank">LinkedIn (company) →</a>
+  </div>
+</section>
+
+<!-- ============ PANEL 2 · TOP 10 GAPS ============ -->
+<section class="panel" id="p2" aria-hidden="true" style="display:none;">
+  <span class="eyebrow">part two</span>
+  <h2>the ten gaps, ranked.</h2>
+  <p class="lede">Ten specific things costing you qualified inbound right now. Fix the first four in 30 days and inbound conversion improves measurably.</p>
+
+  <div class="gap-matrix">
+    <div class="gap-row"><div class="num">01</div><div class="title"><b>Stats on the homepage have no source</b>A serious buyer treats unsourced numbers as marketing. Tie each stat to a named client + a one-page case study.</div><span class="effort">1 week</span><span class="impact high">HIGH</span></div>
+    <div class="gap-row"><div class="num">02</div><div class="title"><b>Testimonials are pre-Magtyne</b>Reader notices "praise of the founder, not the company." Publish 3 client testimonials with photo, role, company, outcome.</div><span class="effort">1 week</span><span class="impact high">HIGH</span></div>
+    <div class="gap-row"><div class="num">03</div><div class="title"><b>No diagnostic / no lead magnet</b>One CTA only costs you everyone who is not yet ready to talk. Build the Marketing Fit Diagnostic.</div><span class="effort">2 weeks</span><span class="impact high">HIGH</span></div>
+    <div class="gap-row"><div class="num">04</div><div class="title"><b>Audience is "everyone" on the site</b>Inbound requires specificity. Cut audience to one named buyer profile per service page.</div><span class="effort">1 week</span><span class="impact high">HIGH</span></div>
+    <div class="gap-row"><div class="num">05</div><div class="title"><b>Voice docs contradict each other</b>Team wastes drafting time. Site uses banned words. Retire or rewrite the Feb 2026 Voice doc.</div><span class="effort">3 days</span><span class="impact med">MED</span></div>
+    <div class="gap-row"><div class="num">06</div><div class="title"><b>Founder voice content is missing</b>Buyers buy from people. Launch 3 LinkedIn posts/week (Jessica 1, Addison 1, Magtyne 1).</div><span class="effort">Ongoing</span><span class="impact high">HIGH</span></div>
+    <div class="gap-row"><div class="num">07</div><div class="title"><b>No pricing or budget signal</b>Unqualified contact forms fill the inbox while qualified buyers leave. Publish "Engagements start at $X / month."</div><span class="effort">1 week</span><span class="impact med">MED</span></div>
+    <div class="gap-row"><div class="num">08</div><div class="title"><b>Blog cadence is not earning SEO</b>Pick 2 keyword pillars + publish 1 deep post/week for 12 weeks. Founder bylines.</div><span class="effort">Ongoing</span><span class="impact med">MED</span></div>
+    <div class="gap-row"><div class="num">09</div><div class="title"><b>No press, podcast, or speaking</b>Third-party validation is the fastest credibility move. Land 3 podcast spots + 1 speaking slot in 60 days.</div><span class="effort">4 weeks</span><span class="impact high">HIGH</span></div>
+    <div class="gap-row"><div class="num">10</div><div class="title"><b>Notion case studies are unpublished</b>The proof you need is sitting in Review status. Move them public.</div><span class="effort">1 week</span><span class="impact high">HIGH</span></div>
+  </div>
+</section>
+
+<!-- ============ PANEL 3 · DAYS 1-7 ============ -->
+<section class="panel" id="p3" aria-hidden="true" style="display:none;">
+  <span class="eyebrow">part three · may 12 → may 18</span>
+  <h2>days 1–7 · opening week.</h2>
+  <p class="lede">Five moves with step-by-step. Each task has an owner, numbered steps, and links to exactly where the work happens. Click any item to mark it done — progress persists in your browser.</p>
+
+  <div class="progress-meter">
+    <div class="head"><span class="label">Opening week complete</span><span class="pct" id="pct-week1">0%</span></div>
+    <div class="bar-outer"><div class="bar-inner" id="bar-week1" style="width: 0%;"></div></div>
+  </div>
+
+  <ul class="checklist" data-group="week1">
+
+    <li data-id="w1-1">
+      <div class="check-head">
+        <span class="box"></span>
+        <div>
+          <div class="title">Day 1–2 · Retire the contradicting voice doc</div>
+          <div class="why">Owner: Jessica · Every content move below depends on the team writing from one voice doc, not two.</div>
+        </div>
+      </div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open the older <a href="https://www.notion.so/21d6cfdc72b98074a9b1d9e65720a3ca" target="_blank">Magtyne Voice (Feb 2026)</a> page in Notion.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Move it to an /Archive or /Deprecated subfolder, or change its title to "Magtyne Voice (Archived — see Brand Intelligence System)."</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">At the top of the archived page, add a callout: "Defer to the <a href="https://www.notion.so/2fd6cfdc72b980478afec25cbdd6ec2c" target="_blank">Brand Intelligence System (Apr 2026)</a> for current language standards."</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">In the <a href="https://www.notion.so/2fd6cfdc72b980478afec25cbdd6ec2c" target="_blank">Brand Intelligence System</a>, pin it to the top of your Notion sidebar and confirm the blacklist + voice modes section is current.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Post a 2-line note in your team Slack: "From today, all copy drafts run against the Brand Intelligence System. Older voice docs are archived."</span></div>
+      </div>
+    </li>
+
+    <li data-id="w1-2">
+      <div class="check-head">
+        <span class="box"></span>
+        <div>
+          <div class="title">Day 1–3 · Fix the four high-cost site copy items</div>
+          <div class="why">Owner: Addison · One afternoon, four trust gaps closed.</div>
+        </div>
+      </div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Log into WordPress at magtyne.com/wp-admin. Open the Footer widget. Change "© 2025" to "© 2026 magtyne." Save.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Edit the primary nav. Either link the "schedule" button to a working Calendly/booking page, or remove it until the diagnostic CTA replaces it in week 3.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">On the <a href="https://magtyne.com/" target="_blank">homepage</a>, under each stat ($30M, 17, 52%, 5→5,000), add a single italic line naming the type of client. Example: "B2B SaaS, scaled from $1M to $30M ARR over 4 years."</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Cmd+F (find-and-replace) the <a href="https://magtyne.com/" target="_blank">homepage</a> and <a href="https://magtyne.com/about/" target="_blank">About page</a> for these 10 banned words: infrastructure, leverage, traction, momentum, machine, stuck, scrappy, structured, engineered, levers. Rewrite each in line with the Brand Intelligence System rewrite engine.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Republish and clear the WP Rocket cache (Tools → WP Rocket → Clear cache).</span></div>
+      </div>
+    </li>
+
+    <li data-id="w1-3">
+      <div class="check-head">
+        <span class="box"></span>
+        <div>
+          <div class="title">Day 3–5 · Publish two real case studies</div>
+          <div class="why">Owner: Addison + Jessica · Two real, named, public case studies do more for inbound than 20 generic testimonials.</div>
+        </div>
+      </div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open the two drafts in Notion: <a href="https://www.notion.so/3066cfdc72b98029a398d60dfb36174e" target="_blank">A Website That Turns Browsers into Buyers</a> and <a href="https://www.notion.so/3066cfdc72b9807ba166f94f2a7f3ac0" target="_blank">Digitalizing Forms and Application Intakes</a>.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Confirm the client has approved being named publicly. If not, email them today: "We'd like to feature your work in our case study library. Can we use your name and one outcome?"</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">In WordPress, create a new page template called "Case Study." Required fields: client name, business problem (1 sentence), what we did (4 bullets), before/after with one specific number, pull-quote, photo, single CTA.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Publish at magtyne.com/clients-results/[client-slug]/. Examples: /clients-results/browser-to-buyer/ and /clients-results/digital-intake-forms/.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Update the <a href="https://magtyne.com/magtyne-clients-results/" target="_blank">Clients & Results</a> hub page to link both case studies. Add internal links from the homepage stats section.</span></div>
+        <div class="step"><span class="step-num">6</span><span class="step-text">Submit both new URLs to <a href="https://search.google.com/search-console" target="_blank">Google Search Console</a> for indexing.</span></div>
+      </div>
+    </li>
+
+    <li data-id="w1-4">
+      <div class="check-head">
+        <span class="box"></span>
+        <div>
+          <div class="title">Day 4–6 · Define one named buyer profile per service page</div>
+          <div class="why">Owner: Jessica · Inbound only works when one reader at a time says "this is for me."</div>
+        </div>
+      </div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open each of the five service pages: <a href="https://magtyne.com/full-stack-marketing-partner/" target="_blank">Full-stack partner</a>, <a href="https://magtyne.com/brand-and-demand-services-for-growing-companies/" target="_blank">Brand + demand</a>, <a href="https://magtyne.com/fractional-marketing-leadership/" target="_blank">Fractional leadership</a>, <a href="https://magtyne.com/marketing-systems-workflow-support/" target="_blank">Systems + workflow</a>, <a href="https://magtyne.com/website-design-for-growing-companies/" target="_blank">Website design</a>.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">For each page, rewrite the "who we're for" section to name ONE buyer with these attributes: industry, revenue band, team structure, current pain.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Suggested splits: Full-stack → B2B service business, $2M–$10M revenue, no in-house marketing lead, founder is still running marketing. Fractional → growth-stage SaaS or services, $5M–$30M, CMO hire is 9–18 months away. Systems + workflow → mid-market $10M+ with disconnected tools and no RevOps function.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Cross-reference with the <a href="https://www.notion.so/3276cfdc72b9805f8001f25788270ebe" target="_blank">Magtyne master audience doc</a> in Notion to make sure each profile matches what you've validated in sales calls.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Republish. Add the named buyer profile as a sentence under each service in the page hero.</span></div>
+      </div>
+    </li>
+
+    <li data-id="w1-5">
+      <div class="check-head">
+        <span class="box"></span>
+        <div>
+          <div class="title">Day 6–7 · Founder content kickoff (one post each)</div>
+          <div class="why">Owner: Jessica + Addison · Buyers buy from people they have met in feed. Day 7 is when the first impression starts.</div>
+        </div>
+      </div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Reread the Founder POV voice mode in the <a href="https://www.notion.so/2fd6cfdc72b980478afec25cbdd6ec2c" target="_blank">Brand Intelligence System</a>. Note: first-person allowed, reflective but decisive, no oversharing, no inspiration without takeaway.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Each founder drafts one LinkedIn post. Structure: Hook (1–2 lines) → Friction (3–4 lines) → Insight (3–4 lines) → Next move (1–2 lines). Total: 150–220 words.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Suggested topic for Jessica: "I led marketing operations for a 97-person team. The biggest unlearning was —" Suggested topic for Addison: "Every brand we work with says they have a 'messaging problem.' Here is what it usually is —"</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Post at peak time (Tue–Thu, 8–10 AM US Central) from <a href="https://www.linkedin.com/in/jessicamagelssen/" target="_blank">Jessica's LinkedIn</a> and <a href="https://www.linkedin.com/in/addisonthein" target="_blank">Addison's LinkedIn</a>.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Cross-promote both posts from the <a href="https://www.linkedin.com/company/magtyne" target="_blank">Magtyne company page</a> same day. Each founder comments under the other's post — this signals partnership to the algorithm and the reader.</span></div>
+        <div class="step"><span class="step-num">6</span><span class="step-text">Save both posts to a new Notion page called "Founder Content Bank" with date, topic, voice mode used, hook, and engagement after 48 hours. This becomes your atomization source.</span></div>
+      </div>
+    </li>
+
+  </ul>
+
+  <div class="alert info" style="margin-top: 32px;">
+    <b>What to expect by Sunday May 18 · </b>You will not see inbound from week one alone. What you get is a corrected baseline — one voice doc, a cleaner site, two real public case studies, defined audiences, and founder voice live.
+  </div>
+</section>
+
+<!-- ============ PANEL 4 · 30-DAY SPRINT ============ -->
+<section class="panel" id="p4" aria-hidden="true" style="display:none;">
+  <span class="eyebrow">part four · may 19 → jun 8</span>
+  <h2>30-day sprint · three themed weeks.</h2>
+  <p class="lede">Three weeks. Three themes. Each task has numbered steps and links.</p>
+
+  <div class="progress-meter">
+    <div class="head"><span class="label">30-day deliverables complete</span><span class="pct" id="pct-week30">0%</span></div>
+    <div class="bar-outer"><div class="bar-inner" id="bar-week30" style="width: 0%;"></div></div>
+  </div>
+
+  <div class="track-head t1">
+    <h3>Week 2 (May 19–25) · proof, public</h3>
+    <p>Move every piece of credibility evidence out of Notion and onto the public web.</p>
+  </div>
+
+  <ul class="checklist" data-group="week30">
+
+    <li data-id="w30-1">
+      <div class="check-head"><span class="box"></span><div class="title">Publish 2 more case studies (4 total live by Friday)</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open the <a href="https://www.notion.so/2396cfdc72b98133a290c42d67f178a4" target="_blank">Portfolio / Case Studies</a> database in Notion. Sort by "outcome strength" or pick the two with the most specific numbers attached.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">For each, request written client approval to be named publicly (one-line email).</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Use the case study template you created in week 1. Publish under magtyne.com/clients-results/[slug]/.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Submit each URL to <a href="https://search.google.com/search-console" target="_blank">Google Search Console</a>.</span></div>
+      </div>
+    </li>
+
+    <li data-id="w30-2">
+      <div class="check-head"><span class="box"></span><div class="title">Build the Clients & Results hub page</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open the existing <a href="https://magtyne.com/magtyne-clients-results/" target="_blank">Clients & Results</a> page. Currently underbuilt.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Add a grid of all 12 client logos with hover states. Link each logo to its case study (if published) or to a stub page.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Add a "results at a glance" row with the four homepage stats — each with the proof line you added in week 1.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Add 3 real Magtyne-client testimonials (not the pre-Magtyne LinkedIn recs). Each gets a photo, role, company, and one specific outcome line.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Link the hub from the main nav and from every service page footer.</span></div>
+      </div>
+    </li>
+
+    <li data-id="w30-3">
+      <div class="check-head"><span class="box"></span><div class="title">Replace greyscale logos with full color where you have permission</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">List all 12 logos on the homepage. Confirm with each client whether they grant full-color use.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Replace permission-approved logos with their full-color versions. Keep any that have not given approval in greyscale (or remove).</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Save the permissions tracker in Notion so future redesigns do not re-ask.</span></div>
+      </div>
+    </li>
+  </ul>
+
+  <div class="track-head t2">
+    <h3>Week 3 (May 26 – Jun 1) · the diagnostic + lead magnet</h3>
+    <p>Build the Marketing Fit Diagnostic — the highest-output asset you can ship in 30 days.</p>
+  </div>
+
+  <ul class="checklist" data-group="week30">
+    <li data-id="w30-4">
+      <div class="check-head"><span class="box"></span><div class="title">Build the 12-question diagnostic form</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Sign up for <a href="https://tally.so" target="_blank">Tally.so</a> (free) or <a href="https://www.typeform.com" target="_blank">Typeform</a> (paid, prettier UX).</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Write 12 questions total — 4 per pillar (Brand, Demand, Systems). Each question rated 1–5 (Likert).</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Add hidden fields for company name, revenue band, role, and email at the end.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Configure scoring logic: sum scores per pillar, generate 3 sub-scores (e.g., Brand 7/20).</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Test the form yourself. Confirm completion rate over 80% in internal team test.</span></div>
+      </div>
+    </li>
+
+    <li data-id="w30-5">
+      <div class="check-head"><span class="box"></span><div class="title">Build the custom PDF report generator</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Create a Google Doc template called "Magtyne Fit Snapshot — [Company]" with 4–6 pages: cover, scores by pillar, the 3 biggest gaps named specifically, 3 "what to do next" moves, one CTA.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Connect Tally.so / Typeform → <a href="https://zapier.com" target="_blank">Zapier</a> → Google Docs (or Make.com) to auto-fill the template per submission.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Auto-export the filled doc as PDF and email it to the submitter within 60 seconds of form completion.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">CC: a Magtyne inbox so you see every submission in real time.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Test the full flow with 3 internal submissions before launching publicly.</span></div>
+      </div>
+    </li>
+
+    <li data-id="w30-6">
+      <div class="check-head"><span class="box"></span><div class="title">Launch the diagnostic page on magtyne.com</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Create magtyne.com/fit-diagnostic/. Embed the Tally / Typeform form.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Add a clear hero: "Take the Marketing Fit Diagnostic. Get a custom 6-page report on your brand, demand, and systems in 60 seconds."</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Add a "diagnostic" button to the top nav, replacing or sitting next to the dead "schedule" link.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Submit the new URL to <a href="https://search.google.com/search-console" target="_blank">Google Search Console</a>.</span></div>
+      </div>
+    </li>
+
+    <li data-id="w30-7">
+      <div class="check-head"><span class="box"></span><div class="title">Publish the pricing signal</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open the <a href="https://magtyne.com/services/" target="_blank">Services page</a>.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Add one line near the top: "Engagements start at $X / month." (Recommend $5K or $7.5K depending on your minimum.)</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Add a three-tier model: project ($5K–$15K), monthly partnership ($7.5K–$15K/mo), embedded operator pair ($20K+/mo).</span></div>
+      </div>
+    </li>
+  </ul>
+
+  <div class="track-head t3">
+    <h3>Week 4 (Jun 2–8) · content engine + first outreach</h3>
+    <p>Pick the pillars. Start publishing. Run the first 75-contact warm outreach push.</p>
+  </div>
+
+  <ul class="checklist" data-group="week30">
+    <li data-id="w30-8">
+      <div class="check-head"><span class="box"></span><div class="title">Pick 2 content pillars + draft the first pillar post</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Recommended pillars: (1) "What a full-stack marketing partner actually does" — pillar already exists. (2) "How to decide: fractional marketing vs. in-house hire" — high-intent, low-competition.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Check keyword volume on each in <a href="https://ads.google.com/intl/en_us/home/tools/keyword-planner/" target="_blank">Google Keyword Planner</a> (free).</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Draft the first post: 1,500–2,500 words, founder byline (Jessica or Addison), 3 internal links to services or case studies, one CTA to the diagnostic.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Publish on the <a href="https://magtyne.com/blog/" target="_blank">Magtyne blog</a>. Submit URL to <a href="https://search.google.com/search-console" target="_blank">Google Search Console</a>.</span></div>
+      </div>
+    </li>
+
+    <li data-id="w30-9">
+      <div class="check-head"><span class="box"></span><div class="title">Build the 75-contact warm outreach list</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Create a Notion database called "Q2 2026 Warm Outreach" with columns: name, company, role, last touch date, relationship origin, status.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Add 25 past colleagues from Zones, EAC, and earlier roles (export from <a href="https://www.linkedin.com/in/jessicamagelssen/" target="_blank">Jessica's LinkedIn</a> connections + <a href="https://www.linkedin.com/in/addisonthein" target="_blank">Addison's LinkedIn</a> connections).</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Add 25 founders / CEOs from the existing Magtyne client logo list — for referrals, not direct sale.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Add 25 LinkedIn first-degree connections who have engaged on a Magtyne, Jessica, or Addison post in the last 90 days.</span></div>
+      </div>
+    </li>
+
+    <li data-id="w30-10">
+      <div class="check-head"><span class="box"></span><div class="title">Send all 75 warm outreach messages</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Use the 4-line template (in the Campaigns tab). Personal subject. One specific reason to write. No PDF, no link, no calendar — just an opening.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Send via LinkedIn DM or email, depending on relationship type. Aim 10–15 per day across 5 days.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Track responses in the Notion outreach database. Target: 25–40% reply rate from warm contacts using this template.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">For each reply, book a 20-minute call within 7 days. No selling on the first call — just listen.</span></div>
+      </div>
+    </li>
+
+    <li data-id="w30-11">
+      <div class="check-head"><span class="box"></span><div class="title">Sustain founder content cadence — 3 posts/week through May and early June</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Build a 4-week content calendar in Notion. Columns: date, owner, voice mode, topic, draft link, status.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Schedule 12 posts total (3/week × 4 weeks). Jessica writes 4. Addison writes 4. Magtyne brand voice writes 4.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Draft each post 2–3 days before publish date. Reread it against the <a href="https://www.notion.so/2fd6cfdc72b980478afec25cbdd6ec2c" target="_blank">Brand Intelligence System</a> blacklist before posting.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">After 4 weeks, track which voice mode + format performed best. Double down.</span></div>
+      </div>
+    </li>
+  </ul>
+</section>
+
+<!-- ============ PANEL 5 · 90-DAY BUILD ============ -->
+<section class="panel" id="p5" aria-hidden="true" style="display:none;">
+  <span class="eyebrow">part five · jun 9 → aug 12</span>
+  <h2>the 90-day build.</h2>
+  <p class="lede">Two phases. Phase 1 builds credibility surface area (third-party validation). Phase 2 converts it into booked calls.</p>
+
+  <div class="progress-meter">
+    <div class="head"><span class="label">90-day deliverables complete</span><span class="pct" id="pct-week90">0%</span></div>
+    <div class="bar-outer"><div class="bar-inner" id="bar-week90" style="width: 0%;"></div></div>
+  </div>
+
+  <div class="track-head t1">
+    <h3>Phase 1 · Days 31–60 · credibility surface area</h3>
+    <p>Stop talking about yourselves. Get others to.</p>
+  </div>
+
+  <ul class="checklist" data-group="week90">
+    <li data-id="w90-1">
+      <div class="check-head"><span class="box"></span><div class="title">Land 3 podcast guest spots</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Build a target list of 20 podcasts that reach your buyer. Start with: <a href="https://www.refinelabs.com/" target="_blank">Demand Gen Live (Refine Labs)</a>, <a href="https://marketingoperators.com" target="_blank">Marketing Operators Podcast</a>, The B2B Power Hour, Marketing Powerups (Jon Davids), Service Business Mastery, On Marketing with Joel Klettke.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Listen to 2 recent episodes of each show before pitching.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Use the podcast pitch template (in the Campaigns tab). 5-line email per show. Name the guest, the credential, one POV idea.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Expect 3 yeses from 20 pitches. Each yes = 1 podcast appearance over the following 30–60 days.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">After each recording, write a LinkedIn post the day the episode airs, tagging the host and one specific takeaway from the conversation.</span></div>
+      </div>
+    </li>
+
+    <li data-id="w90-2">
+      <div class="check-head"><span class="box"></span><div class="title">Pitch 1 speaking slot for fall 2026 or early 2027</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Build a target conference list: <a href="https://www.inbound.com" target="_blank">INBOUND 2026 (Sept, HubSpot)</a>, <a href="https://www.b2bmx.com" target="_blank">B2B Marketing Exchange</a>, Forrester B2B Summit, Twin Cities Startup Week, MN Marketing Awards.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Pitch one session title: "The two-operator agency model: what running marketing inside a 97-person team taught us about how clients really buy."</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Submit to 4–5 events. Use the conference CFP (call for proposals) forms. Be specific about the 3 takeaways the audience will leave with.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">If rejected — still useful. Repurpose each pitched session as a 1,500-word LinkedIn article from Jessica or Addison.</span></div>
+      </div>
+    </li>
+
+    <li data-id="w90-3">
+      <div class="check-head"><span class="box"></span><div class="title">Pitch 1 op-ed to a trade publication</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Target list: <a href="https://www.marketingprofs.com" target="_blank">MarketingProfs</a>, <a href="https://www.searchenginejournal.com" target="_blank">Search Engine Journal</a>, <a href="https://adage.com" target="_blank">AdAge</a>, <a href="https://demandcurve.com/blog" target="_blank">Demand Curve</a>.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Pitch a 1,200–1,500 word op-ed. Topic: operator-led marketing in 2026, written from Jessica's POV using the 97-person team story.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Most publications have a "write for us" or "contributor" page. Find it. Submit through their process.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">If accepted, the byline becomes a permanent backlink + credibility marker for years.</span></div>
+      </div>
+    </li>
+
+    <li data-id="w90-4">
+      <div class="check-head"><span class="box"></span><div class="title">Hit ~24 LinkedIn posts per founder by day 60</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Maintain the 3-post/week cadence from week 4 onward. By day 60, each founder has 16–24 posts in feed.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Pull LinkedIn analytics weekly. Pin top 3 performing posts to each founder's profile.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Repurpose the best 3 founder posts into one Magtyne brand-page summary post each week.</span></div>
+      </div>
+    </li>
+  </ul>
+
+  <div class="track-head t2">
+    <h3>Phase 2 · Days 61–90 · demand engine + qualified pipeline</h3>
+    <p>Convert credibility surface area into booked calls.</p>
+  </div>
+
+  <ul class="checklist" data-group="week90">
+    <li data-id="w90-5">
+      <div class="check-head"><span class="box"></span><div class="title">Run the Marketing Fit Diagnostic as a 30-day campaign</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Set up LinkedIn Ads at <a href="https://www.linkedin.com/campaignmanager/" target="_blank">LinkedIn Campaign Manager</a>. Budget: $500 over 30 days.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Target audience: marketing leaders + founders + ops leaders at companies $2M–$30M revenue, US-based, in services / SaaS / B2B.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Ad creative: single image with the diagnostic title + a 1-line outcome promise. Link to magtyne.com/fit-diagnostic/.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Target cost-per-lead under $50. Measure in <a href="https://www.linkedin.com/campaignmanager/" target="_blank">LinkedIn Campaign Manager</a> and cross-check with <a href="https://analytics.google.com" target="_blank">Google Analytics</a>.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Send the 4-email nurture sequence (in the Campaigns tab) to every diagnostic submitter.</span></div>
+      </div>
+    </li>
+
+    <li data-id="w90-6">
+      <div class="check-head"><span class="box"></span><div class="title">Build the public methodology page (The Magtyne Method)</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Pull the existing methodology from Notion: Outside-In Brand Diagnosis → Org-Wide Discovery → System & Strategy Audit → Opportunity Roadmap → Execution Engine.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Create magtyne.com/method/. Each of the 5 steps gets a section: what it is, what we deliver, what changes for the client.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Add the page to the main nav between "services" and "contact."</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Link from every service page footer. Link from the pricing tier section.</span></div>
+      </div>
+    </li>
+
+    <li data-id="w90-7">
+      <div class="check-head"><span class="box"></span><div class="title">Sign 2 referral partner agreements</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">From the warm outreach replies, identify 5 partner-type relationships: agencies, consultants, podcast hosts, fractional CFOs, B2B sales coaches whose buyer overlaps with yours.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Have a 30-minute "partner alignment" call with each. Confirm offer is not in conflict.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Draft a simple 1-page referral agreement: each side sends 1 qualified intro/quarter, no commission, just relationship.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Sign 2 of the 5 within 30 days. Track in Notion.</span></div>
+      </div>
+    </li>
+
+    <li data-id="w90-8">
+      <div class="check-head"><span class="box"></span><div class="title">Test $2K paid acquisition across LinkedIn + Google Search</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">90% to LinkedIn Ads (continue the diagnostic campaign), 10% to Google Search Ads.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Google Search keywords: "fractional marketing leadership," "full-stack marketing partner," "marketing operations consultant." Set up at <a href="https://ads.google.com" target="_blank">Google Ads</a>.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Measure cost-per-qualified-lead, not cost-per-click. If under $50, double down. If over $200, cut spend and reinvest in content.</span></div>
+      </div>
+    </li>
+  </ul>
+
+  <h3 style="color: var(--seafoam); margin-top: 48px;">What the public-facing Magtyne looks like on August 12</h3>
+  <ul class="deliverables">
+    <li>6+ named client case studies, public and indexed</li>
+    <li>A live diagnostic that pre-qualifies right-fit buyers</li>
+    <li>A pricing signal that filters tire-kickers</li>
+    <li>One named buyer per service page</li>
+    <li>Two pillar topics with ~12 published deep posts each</li>
+    <li>Jessica + Addison's LinkedIn each with ~30 posts in 90 days</li>
+    <li>3 podcast appearances in feed</li>
+    <li>1 op-ed in trade press</li>
+    <li>1 speaking slot confirmed</li>
+    <li>The Magtyne Method page live</li>
+    <li>2 referral partner agreements signed</li>
+    <li>A weekly Looker Studio dashboard the team reads every Monday</li>
+  </ul>
+</section>
+
+<!-- ============ PANEL 6 · CAMPAIGNS ============ -->
+<section class="panel" id="p6" aria-hidden="true" style="display:none;">
+  <span class="eyebrow">part six</span>
+  <h2>three campaigns, ready to run.</h2>
+  <p class="lede">Each one stands alone. Each one can be in market in under 30 days. Each one has step-by-step launch instructions.</p>
+
+  <div class="campaign a">
+    <div class="tag">CAMPAIGN A · PRIMARY · DAYS 61–90</div>
+    <h3>The Marketing Fit Diagnostic.</h3>
+    <p>12-question scored self-assessment, generates a 4–6 page custom PDF report per submission. The center of your 90-day demand engine. Cold-lead-to-call conversion typically triples when this asset exists.</p>
+    <div class="steps-block">
+      <div class="step"><span class="step-num">1</span><span class="step-text">Build the form in <a href="https://tally.so" target="_blank">Tally.so</a> (free) or <a href="https://www.typeform.com" target="_blank">Typeform</a>.</span></div>
+      <div class="step"><span class="step-num">2</span><span class="step-text">Build the Google Doc PDF template. Connect via <a href="https://zapier.com" target="_blank">Zapier</a> for auto-fill.</span></div>
+      <div class="step"><span class="step-num">3</span><span class="step-text">Launch at magtyne.com/fit-diagnostic/. Add to top nav.</span></div>
+      <div class="step"><span class="step-num">4</span><span class="step-text">Run $500 on <a href="https://www.linkedin.com/campaignmanager/" target="_blank">LinkedIn Ads</a> targeting marketing leaders at $2M–$30M companies.</span></div>
+      <div class="step"><span class="step-num">5</span><span class="step-text">Send the 4-email nurture sequence (see below) to every submitter.</span></div>
+    </div>
+    <div class="footer-row">
+      <span><b>Lead magnet</b> 6-page PDF</span>
+      <span><b>Test spend</b> $500</span>
+      <span><b>Target CPL</b> Under $50</span>
+    </div>
+  </div>
+
+  <div class="campaign b">
+    <div class="tag">CAMPAIGN B · DAYS 45–75</div>
+    <h3>What I'd Build First.</h3>
+    <p>5-post LinkedIn series from Jessica + Addison. Each post: "If you handed us your $5M services business tomorrow, the first thing we would build is — [system]. Here is why." Covers messaging audit, CRM + handoff fix, lifecycle program, partner referral system, attribution dashboard.</p>
+    <div class="steps-block">
+      <div class="step"><span class="step-num">1</span><span class="step-text">Outline all 5 posts in one Notion page (1 day of writing). Drafts should follow Hook → Friction → Insight → Next Move.</span></div>
+      <div class="step"><span class="step-num">2</span><span class="step-text">Schedule on a 1-post-per-week cadence over 5 weeks. Alternate Jessica + Addison.</span></div>
+      <div class="step"><span class="step-num">3</span><span class="step-text">Compile all 5 posts into a 6-page founder POV PDF. Add an opt-in form. Build at magtyne.com/what-id-build-first/.</span></div>
+      <div class="step"><span class="step-num">4</span><span class="step-text">Each post ends with: "This is one of five. The full sequence is here: [link]."</span></div>
+      <div class="step"><span class="step-num">5</span><span class="step-text">Track downloads + which post drove the most. Second capture point for buyers who do not fit the diagnostic.</span></div>
+    </div>
+    <div class="footer-row">
+      <span><b>Format</b> 5-post series + PDF</span>
+      <span><b>Cadence</b> 1/week × 5</span>
+    </div>
+  </div>
+
+  <div class="campaign c">
+    <div class="tag">CAMPAIGN C · MONTHLY, FROM DAY 30</div>
+    <h3>Cleared by Magtyne.</h3>
+    <p>Monthly LinkedIn series where Jessica + Addison publicly review a real piece of marketing work — anonymized or with permission. "Here is what was on the table. Here is what we cleared, kept, or rebuilt. Here is why." Sets you up as the operators who can look at a marketing stack and call what works.</p>
+    <div class="steps-block">
+      <div class="step"><span class="step-num">1</span><span class="step-text">Each month, pick a real client artifact (a homepage, an email sequence, a CRM setup) — anonymize or get permission.</span></div>
+      <div class="step"><span class="step-num">2</span><span class="step-text">Annotate it in <a href="https://www.canva.com" target="_blank">Canva</a> or Figma with 5–8 "cleared / kept / rebuilt" notes.</span></div>
+      <div class="step"><span class="step-num">3</span><span class="step-text">Write a 250-word LinkedIn post explaining each call. Post from Jessica's or Addison's account.</span></div>
+      <div class="step"><span class="step-num">4</span><span class="step-text">Pin the post to the profile for the month. Cross-post on the Magtyne brand page.</span></div>
+      <div class="step"><span class="step-num">5</span><span class="step-text">Earns the reader's question: "would you look at ours?" — which is the start of every good sales conversation.</span></div>
+    </div>
+    <div class="footer-row">
+      <span><b>Format</b> 1 post / month</span>
+      <span><b>Outcome</b> Operator credibility</span>
+    </div>
+  </div>
+
+  <h3 style="color: var(--horizon); margin-top: 56px;">Warm outreach template</h3>
+  <div class="card soft">
+    <p style="margin: 0; font-family: ui-monospace, monospace; font-size: 13px; line-height: 1.7;">
+      <b>Subject:</b> quick one — [their name]<br><br>
+      Hey [first name],<br><br>
+      Was thinking about the [specific thing — project, conversation, company news] last week. Reminded me of something Magtyne is working on right now: [one-line POV — e.g., "the way most $5M–$30M companies are still treating marketing as an output, not a function"].<br><br>
+      No ask. Just wanted to check in.<br><br>
+      If anything we are doing this quarter (fractional marketing partner work for growth-stage teams) could be useful to someone in your network, would be glad to talk first.<br><br>
+      Jess / Addison
+    </p>
+  </div>
+
+  <h3 style="color: var(--horizon); margin-top: 56px;">Diagnostic email nurture sequence (4 emails over 14 days)</h3>
+  <div class="card soft">
+    <p style="margin: 0; line-height: 1.7; font-size: 14px;">
+      <b>Email 1 — Same day (within 1 hour):</b> Subject "your marketing fit snapshot — [Company]." 2 lines + PDF attached. "Here is the full report. The 3 things we'd start with for [Company] are on page 4. If those resonate, reply and we can talk about how Magtyne would run them."<br><br>
+      <b>Email 2 — Day 3:</b> Subject "re: [their biggest gap]." 1 specific tip on the highest-impact gap, with a link to a relevant case study or pillar blog post.<br><br>
+      <b>Email 3 — Day 7:</b> Subject "a question." 3 lines. "If we ran your [biggest gap] for the next 30 days, what would have to be true for it to be worth your time? Genuinely curious what your bar is." (Highest reply rate of any outreach format.)<br><br>
+      <b>Email 4 — Day 14:</b> Subject "closing the loop." 3 lines. "Wanted to close the loop on your diagnostic. If now isn't the right time, no problem. This calendar link works if you ever want to revisit → [link]. Either way, good luck this quarter."
+    </p>
+  </div>
+</section>
+
+<!-- ============ PANEL 8 · SEO + ANALYTICS ============ -->
+<section class="panel" id="p8" aria-hidden="true" style="display:none;">
+  <span class="eyebrow">part seven point five</span>
+  <h2>seo + analytics · the enablement layer.</h2>
+  <p class="lede">Four tracks, 44 tasks, each with numbered steps and links to where to do the work.</p>
+
+  <div class="track-head t1">
+    <h3>Track 1 · Technical SEO + ranking</h3>
+    <p>Target keywords for Magtyne in 2026: <b>fractional marketing leadership</b>, <b>full-stack marketing partner</b>, <b>marketing operations consultant</b>, <b>RevOps for service businesses</b>.</p>
+  </div>
+
+  <div class="progress-meter">
+    <div class="head"><span class="label">Technical SEO complete</span><span class="pct" id="pct-seo">0%</span></div>
+    <div class="bar-outer"><div class="bar-inner" id="bar-seo" style="width: 0%;"></div></div>
+  </div>
+
+  <ul class="checklist" data-group="seo">
+
+    <li data-id="seo-1">
+      <div class="check-head"><span class="box"></span><div class="title">Run a full technical SEO audit</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open <a href="https://search.google.com/search-console" target="_blank">Google Search Console</a>. Verify magtyne.com is connected.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Go to Index → Pages. Note every URL flagged as "Excluded" or "Error."</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Run <a href="https://pagespeed.web.dev" target="_blank">PageSpeed Insights</a> on the homepage and 3 service pages. Save scores.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Run a Lighthouse audit (Chrome DevTools → Lighthouse tab → "Analyze page load"). Save the report.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Paid path if budget allows: run a site crawl at <a href="https://www.screamingfrog.co.uk/seo-spider/" target="_blank">Screaming Frog</a> (free for &lt; 500 URLs) or <a href="https://ahrefs.com/site-audit" target="_blank">Ahrefs Site Audit</a>.</span></div>
+        <div class="step"><span class="step-num">6</span><span class="step-text">Save findings as a Notion page tagged TECHNICAL DEBT — Q2 2026.</span></div>
+      </div>
+    </li>
+
+    <li data-id="seo-2">
+      <div class="check-head"><span class="box"></span><div class="title">Fix Core Web Vitals (LCP, INP, CLS)</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Check current vitals in <a href="https://search.google.com/search-console" target="_blank">GSC</a> → Experience → Core Web Vitals.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Identify pages flagged "Poor" or "Needs improvement."</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">In WP admin, confirm WP Rocket settings: enable lazy load, JS deferring, CSS minification. Confirm Imagify is compressing images.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">For LCP issues — preload your largest image on the homepage. For CLS — set explicit width/height on every image.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Retest in <a href="https://pagespeed.web.dev" target="_blank">PageSpeed Insights</a>. Target all three metrics in the green on mobile + desktop.</span></div>
+      </div>
+    </li>
+
+    <li data-id="seo-3">
+      <div class="check-head"><span class="box"></span><div class="title">Verify XML sitemap + submit to Google Search Console</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Check if Yoast or RankMath is installed on WordPress. If yes, your sitemap lives at magtyne.com/sitemap_index.xml.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Open <a href="https://search.google.com/search-console" target="_blank">Google Search Console</a> → Sitemaps. Submit the sitemap URL.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Wait 24–72 hours. Confirm all key pages (services, case studies, blog posts) are indexed.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">For any not indexed, click the URL → "Request indexing."</span></div>
+      </div>
+    </li>
+
+    <li data-id="seo-4">
+      <div class="check-head"><span class="box"></span><div class="title">Add Schema.org markup</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">If using Yoast SEO Premium or RankMath Pro, the Schema engine is built in. Otherwise install the free <a href="https://wordpress.org/plugins/schema-and-structured-data-for-wp/" target="_blank">Schema & Structured Data for WP</a> plugin.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Add these schemas: Organization (Magtyne homepage), Person (Jessica + Addison on About + team pages), Service (each of 5 service pages), Article (every blog post), FAQ (FAQ page), Review (testimonials section).</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Test each page at <a href="https://search.google.com/test/rich-results" target="_blank">Google's Rich Results Test</a>.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Cross-check at <a href="https://validator.schema.org" target="_blank">Schema.org Validator</a>.</span></div>
+      </div>
+    </li>
+
+    <li data-id="seo-5">
+      <div class="check-head"><span class="box"></span><div class="title">Audit every page title + meta description</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">In <a href="https://search.google.com/search-console" target="_blank">GSC</a> → Performance, export your top 50 pages by impressions.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">For each page, write a title 50–60 characters, leading with the primary keyword.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Write a meta description 140–160 characters, with a real value prop and one specific outcome.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Edit in Yoast / RankMath. Save. Re-request indexing.</span></div>
+      </div>
+    </li>
+
+    <li data-id="seo-6">
+      <div class="check-head"><span class="box"></span><div class="title">Build a target keyword list (15 head + 50 long-tail)</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open <a href="https://ads.google.com/intl/en_us/home/tools/keyword-planner/" target="_blank">Google Keyword Planner</a> (free, requires Ads account).</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Seed with: fractional marketing leadership, full-stack marketing agency, marketing operations consultant, B2B RevOps partner.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Export 15 head terms (high volume) and 50 long-tail terms (lower volume, higher intent).</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Tag each by intent: informational (TOFU), commercial (MOFU), transactional (BOFU).</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Save as a Notion database called "Magtyne Keyword Map" — feeds the editorial calendar.</span></div>
+      </div>
+    </li>
+
+    <li data-id="seo-7">
+      <div class="check-head"><span class="box"></span><div class="title">Set up rank tracking on top 30 keywords</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Free path: in <a href="https://search.google.com/search-console" target="_blank">GSC</a> → Performance, filter by each keyword weekly. Log average position in a Notion table.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Paid path (when content is the main channel): <a href="https://www.ahrefs.com/rank-tracker" target="_blank">Ahrefs Rank Tracker</a>, <a href="https://www.accuranker.com" target="_blank">AccuRanker</a> ($129/mo), or <a href="https://www.semrush.com/position-tracking" target="_blank">SEMrush Position Tracking</a>.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Track weekly. If a position changes more than 5 spots in a week, investigate.</span></div>
+      </div>
+    </li>
+
+    <li data-id="seo-8">
+      <div class="check-head"><span class="box"></span><div class="title">Backlink gap analysis vs. 5 competitors</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Free path: <a href="https://moz.com/link-explorer" target="_blank">Moz Link Explorer</a> (10 free queries/month). Paid: <a href="https://ahrefs.com/site-explorer" target="_blank">Ahrefs Site Explorer</a>.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Compare backlinks of: GTM 80/20, Refine Labs, Chief Outsiders, CMOx, Kalungi.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Identify sites linking to 2+ competitors but not Magtyne.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Pitch each as a guest post or expert quote opportunity.</span></div>
+      </div>
+    </li>
+
+    <li data-id="seo-9">
+      <div class="check-head"><span class="box"></span><div class="title">Pitch 5 guest posts per quarter</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Target sites: <a href="https://www.marketingprofs.com/write-for-us" target="_blank">MarketingProfs</a>, <a href="https://www.searchenginejournal.com/contribute/" target="_blank">Search Engine Journal</a>, <a href="https://demandcurve.com" target="_blank">Demand Curve</a>, <a href="https://growthhackers.com" target="_blank">GrowthHackers</a>.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Find each site's "write for us" page. Note guidelines (word count, topic angles, byline format).</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Pitch a specific headline + 3-bullet outline per site. Reuse the Magtyne POV — operator-led marketing.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Expect 1–2 accepts per 5 pitches. Each placement = 1 backlink + 1 author credit + 1 audience exposure.</span></div>
+      </div>
+    </li>
+
+    <li data-id="seo-10">
+      <div class="check-head"><span class="box"></span><div class="title">Set up Local SEO (Minnesota / Twin Cities)</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Claim and complete your <a href="https://www.google.com/business/" target="_blank">Google Business Profile</a>. Add photos, hours, service categories, address.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Ensure Name / Address / Phone (NAP) is identical across <a href="https://www.linkedin.com/company/magtyne" target="_blank">LinkedIn</a>, <a href="https://www.facebook.com/magtyne" target="_blank">Facebook</a>, <a href="https://www.instagram.com/magtyne" target="_blank">Instagram</a>, and the website footer.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">List on 4 agency directories: <a href="https://clutch.co" target="_blank">Clutch</a>, <a href="https://www.g2.com" target="_blank">G2</a>, <a href="https://www.sortlist.com" target="_blank">Sortlist</a>, <a href="https://themanifest.com" target="_blank">The Manifest</a>.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Request 5 reviews on Google Business Profile from current/past clients.</span></div>
+      </div>
+    </li>
+
+    <li data-id="seo-11">
+      <div class="check-head"><span class="box"></span><div class="title">Internal linking audit</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Map current internal links in a Notion table or use the free <a href="https://www.screamingfrog.co.uk/seo-spider/" target="_blank">Screaming Frog</a> crawl (Bulk Export → Internal Links).</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Rule: every service page links to at least 2 blog posts. Every blog post links to 1 service page + 1 case study. Every case study links back to its service.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Add links by editing each page directly in WP.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Build a content cluster map in Notion showing pillars + supporting posts.</span></div>
+      </div>
+    </li>
+
+    <li data-id="seo-12">
+      <div class="check-head"><span class="box"></span><div class="title">Install a 301 redirect plugin for any URL changes</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Install the free <a href="https://wordpress.org/plugins/redirection/" target="_blank">Redirection plugin</a> on WordPress.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Document every URL change in a Notion redirect log: old URL → new URL → date changed.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Test each redirect after setup with a Chrome DevTools "preserve log" network capture.</span></div>
+      </div>
+    </li>
+  </ul>
+
+  <div class="track-head t2">
+    <h3>Track 2 · Content tuning</h3>
+    <p>Make every post earn its place. Refresh the posts you already have. Turn published content into a real content cluster.</p>
+  </div>
+
+  <div class="progress-meter">
+    <div class="head"><span class="label">Content tuning complete</span><span class="pct" id="pct-content">0%</span></div>
+    <div class="bar-outer"><div class="bar-inner" id="bar-content" style="width: 0%;"></div></div>
+  </div>
+
+  <ul class="checklist" data-group="content">
+
+    <li data-id="c-1">
+      <div class="check-head"><span class="box"></span><div class="title">Audit every existing blog post</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Export your full blog post list from WordPress (Tools → Export → Posts).</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">For each post, record: keyword target, current GSC rank, length, internal links in/out, last update date, GA4 time on page, GA4 bounce rate.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Tag each post: KEEP (good as-is), UPDATE (refresh in next 60 days), RETIRE (no value, redirect to a related post).</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Save as a Notion table called "Blog Audit Q2 2026."</span></div>
+      </div>
+    </li>
+
+    <li data-id="c-2">
+      <div class="check-head"><span class="box"></span><div class="title">Refresh the 3 existing 2026 posts</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open each: <a href="https://magtyne.com/what-a-full-stack-marketing-partner-actually-does/" target="_blank">Apr 23 post</a>, <a href="https://magtyne.com/why-most-marketing-struggles-before-execution-even-begins/" target="_blank">Apr 10 post</a>, <a href="https://magtyne.com/what-marketing-isnt-working-common-mistakese/" target="_blank">Mar 26 post</a>.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Change author from "magtyne" to either Jessica or Addison.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Add 2 internal links to services + 1 to a case study.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Add a 40–60 word "featured snippet" answer block near the top of each.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Add Schema.org Article markup. Test at <a href="https://search.google.com/test/rich-results" target="_blank">Rich Results Test</a>.</span></div>
+        <div class="step"><span class="step-num">6</span><span class="step-text">Update the "Last modified" date. Republish.</span></div>
+      </div>
+    </li>
+
+    <li data-id="c-3">
+      <div class="check-head"><span class="box"></span><div class="title">Build the 2 pillar pages</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Pillar 1: "Full-stack marketing partner — what it really is." Pillar 2: "Fractional CMO vs. in-house marketer — how to decide."</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Each pillar = 3,000–5,000 words. Most comprehensive piece on the internet for that query.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Include: table of contents, 6–8 H2 sections, embedded video, 3 case study links, 2 CTAs (one to diagnostic, one to contact).</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Submit each to <a href="https://search.google.com/search-console" target="_blank">GSC</a> for indexing.</span></div>
+      </div>
+    </li>
+
+    <li data-id="c-4">
+      <div class="check-head"><span class="box"></span><div class="title">Map the content cluster around each pillar</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">For each pillar, identify 5–8 supporting posts targeting long-tail variants.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Example supporting topics for pillar 2: "when to hire a fractional CMO," "fractional CMO cost in 2026," "what a fractional CMO does in the first 90 days," "fractional CMO vs. agency vs. consultant."</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Add each supporting topic to the editorial calendar in Notion.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Every supporting post links UP to the pillar. The pillar links OUT to every supporting post.</span></div>
+      </div>
+    </li>
+
+    <li data-id="c-5">
+      <div class="check-head"><span class="box"></span><div class="title">Image audit — alt text + compression on every page</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">In WP admin, go to Media Library. Filter by "missing alt text."</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Write a real description for each. Not "image1.png" — describe what the image shows and its purpose.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Confirm <a href="https://imagify.io" target="_blank">Imagify</a> (part of WP Rocket) is set to "Aggressive" compression.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Convert old PNG images to WebP via Imagify bulk action.</span></div>
+      </div>
+    </li>
+
+    <li data-id="c-6">
+      <div class="check-head"><span class="box"></span><div class="title">Headline tuning on top 3 blog posts</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">In <a href="https://search.google.com/search-console" target="_blank">GSC</a> → Performance, find posts with high impressions but CTR under 2%.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Rewrite each headline using <a href="https://coschedule.com/headline-studio" target="_blank">CoSchedule Headline Studio</a> (free tier).</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Target a CTR over 3% for non-branded queries.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Update title in Yoast / RankMath SEO field. Save. Re-request indexing.</span></div>
+      </div>
+    </li>
+
+    <li data-id="c-7">
+      <div class="check-head"><span class="box"></span><div class="title">Add a Featured Snippet target to every new post</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">For each new post, identify the primary query (matches the H1 / title).</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">In the first 200 words, add an H2 that matches the query exactly.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Directly under that H2, write a 40–60 word direct answer block.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">This is how you take position-zero (the snippet box) from competitors.</span></div>
+      </div>
+    </li>
+
+    <li data-id="c-8">
+      <div class="check-head"><span class="box"></span><div class="title">Refresh evergreen posts every 6 months</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Set a recurring Notion task: every Jan + July, audit posts that already rank on page 1 or 2.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">For each, update: stats, examples, current year references, one new internal link.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Update the "modified" date. Republish.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Google rewards freshness. Most agencies forget this — high payoff, low effort.</span></div>
+      </div>
+    </li>
+
+    <li data-id="c-9">
+      <div class="check-head"><span class="box"></span><div class="title">Run a content gap analysis monthly</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open <a href="https://answerthepublic.com" target="_blank">AnswerThePublic</a> (3 free searches/day) or <a href="https://alsoasked.com" target="_blank">AlsoAsked</a> (10 free/week).</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Search: fractional CMO, marketing operations, full-stack marketing, RevOps consultant.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Note every question your buyer is asking that you don't have a post for.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Pick the top 3 each month and add to the editorial calendar.</span></div>
+      </div>
+    </li>
+
+    <li data-id="c-10">
+      <div class="check-head"><span class="box"></span><div class="title">One CTA per post, aligned to funnel stage</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">For each blog post, tag the funnel stage: TOFU (informational), MOFU (commercial), BOFU (transactional).</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">TOFU posts → CTA to the diagnostic. MOFU → CTA to a case study or methodology page. BOFU → CTA to book a call.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Retire all generic "explore our services" CTAs.</span></div>
+      </div>
+    </li>
+
+    <li data-id="c-11">
+      <div class="check-head"><span class="box"></span><div class="title">Document the atomization workflow as an SOP</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Create a Notion SOP titled "Pillar Post → 7 Social Pieces."</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Every pillar post atomizes into: 1 LinkedIn carousel, 1 Instagram caption, 3 email newsletter sends, 1 YouTube short, 1 X thread.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Schedule the atomized assets across the next 4 weeks of the content calendar.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Track which atom format drove the most engagement back to the original post.</span></div>
+      </div>
+    </li>
+
+    <li data-id="c-12">
+      <div class="check-head"><span class="box"></span><div class="title">Build the 12-week editorial calendar in Notion</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Create a Notion database called "Editorial Calendar — Q2/Q3 2026."</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Columns: topic, target keyword, search volume, intent (TOFU/MOFU/BOFU), author, due date, status, publish date, related cluster, atomization checklist.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Plan 12 weeks out at all times. Each Monday, look 12 weeks ahead. Add or shift entries.</span></div>
+      </div>
+    </li>
+  </ul>
+
+  <div class="track-head t3">
+    <h3>Track 3 · Analytics + tracking stack</h3>
+    <p>The free stack (GA4 + GSC + Microsoft Clarity + Looker Studio) is more powerful than 80% of agency-built dashboards.</p>
+  </div>
+
+  <div class="progress-meter">
+    <div class="head"><span class="label">Analytics stack complete</span><span class="pct" id="pct-analytics">0%</span></div>
+    <div class="bar-outer"><div class="bar-inner" id="bar-analytics" style="width: 0%;"></div></div>
+  </div>
+
+  <ul class="checklist" data-group="analytics">
+
+    <li data-id="a-1">
+      <div class="check-head"><span class="box"></span><div class="title">Verify GA4 is installed + firing</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open <a href="https://analytics.google.com" target="_blank">Google Analytics</a>. Confirm magtyne.com property exists.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Install the free <a href="https://tagassistant.google.com" target="_blank">Google Tag Assistant</a> Chrome extension. Visit magtyne.com.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Confirm GA4 tag fires on every page load.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">In GA4 → Reports → Realtime, confirm your visit shows up.</span></div>
+      </div>
+    </li>
+
+    <li data-id="a-2">
+      <div class="check-head"><span class="box"></span><div class="title">Connect GSC to GA4 (free, often missed)</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">In <a href="https://analytics.google.com" target="_blank">GA4</a> → Admin → Property Settings → Search Console Links.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Click "Link" and select your GSC property.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Choose the web stream and finalize. Wait 24 hours.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">In GA4 → Reports → Search Console, organic search query data now appears.</span></div>
+      </div>
+    </li>
+
+    <li data-id="a-3">
+      <div class="check-head"><span class="box"></span><div class="title">Set up conversion events in GA4</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">In GA4 → Admin → Events. Create custom events for: contact_form_submit, diagnostic_start, diagnostic_complete, scroll_75, blog_3min_read, email_signup, case_study_view.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">For each event, toggle "Mark as conversion" to ON.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">If using Google Tag Manager, configure each as a Tag → Trigger.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Test each by triggering it yourself. Confirm in Realtime view.</span></div>
+      </div>
+    </li>
+
+    <li data-id="a-4">
+      <div class="check-head"><span class="box"></span><div class="title">Document UTM naming convention</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Create a Notion page called "Magtyne UTM Convention." Document standard values for utm_source, utm_medium, utm_campaign, utm_content.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Example: utm_source=linkedin, utm_medium=organic-social, utm_campaign=2026-q2-diagnostic-launch, utm_content=jess-post-1.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Use a UTM builder so nobody freelances the spelling. Bookmark <a href="https://ga-dev-tools.google/campaign-url-builder/" target="_blank">Google's Campaign URL Builder</a>.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Train the team. Every external link gets a UTM.</span></div>
+      </div>
+    </li>
+
+    <li data-id="a-5">
+      <div class="check-head"><span class="box"></span><div class="title">Install Microsoft Clarity (free heatmaps + session replay)</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Sign up at <a href="https://clarity.microsoft.com" target="_blank">clarity.microsoft.com</a>. Free, unlimited.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Add the Clarity tracking script to WordPress via Google Tag Manager or directly in the header.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Wait 24 hours for data. Then watch 10 session replays of homepage visitors.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Look for rage clicks, dead clicks, and scroll dead zones. Each one = a fix.</span></div>
+      </div>
+    </li>
+
+    <li data-id="a-6">
+      <div class="check-head"><span class="box"></span><div class="title">Build a Looker Studio dashboard (free)</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Sign in at <a href="https://lookerstudio.google.com" target="_blank">lookerstudio.google.com</a>.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Create a blank report. Add data sources: GA4, GSC, LinkedIn Pages, Microsoft Clarity.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Build one page with these tiles: weekly traffic, conversions, top organic queries, top blog posts, LinkedIn engagement, diagnostic submissions, contact form submissions.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Embed the dashboard into a Notion page called "Magtyne Marketing Health — Weekly."</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Team reads it every Monday for 15 minutes.</span></div>
+      </div>
+    </li>
+
+    <li data-id="a-7">
+      <div class="check-head"><span class="box"></span><div class="title">Set up form analytics on contact + diagnostic</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">In <a href="https://clarity.microsoft.com" target="_blank">Microsoft Clarity</a>, enable Form Insights.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Watch which field people drop off on. Diagnostic completion rate under 60% means the questions are too long.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">For each drop-off pattern, simplify the offending field.</span></div>
+      </div>
+    </li>
+
+    <li data-id="a-8">
+      <div class="check-head"><span class="box"></span><div class="title">Weekly LinkedIn analytics review</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open the <a href="https://www.linkedin.com/company/magtyne/admin/dashboard/" target="_blank">Magtyne LinkedIn Page Analytics dashboard</a>.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Pull weekly: impressions, engagement rate, follower growth, top post by reach, top post by engagement.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Log the data in your Notion "Founder Content Bank" with a 4-week rolling view.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">After 4 weeks, identify the winning voice mode + format. Double down.</span></div>
+      </div>
+    </li>
+
+    <li data-id="a-9">
+      <div class="check-head"><span class="box"></span><div class="title">Monthly email deliverability check</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open <a href="https://www.mail-tester.com" target="_blank">Mail-Tester.com</a>. Copy the test address shown.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Send your welcome email and the diagnostic report email to that address.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Read the score report. Target over 9/10.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">If under 7/10, fix SPF, DKIM, and DMARC records via your domain provider. Most fixes happen in DNS settings.</span></div>
+      </div>
+    </li>
+
+    <li data-id="a-10">
+      <div class="check-head"><span class="box"></span><div class="title">Brand monitoring — set up Google Alerts</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Go to <a href="https://www.google.com/alerts" target="_blank">google.com/alerts</a>.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Create alerts for: "Magtyne," "Jessica Magelssen," "Addison Thein," "magtyne.com."</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Delivery: once a day. Sources: news + blogs + web.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">When you get a mention, react within 24 hours (thank, share, comment).</span></div>
+      </div>
+    </li>
+
+    <li data-id="a-11">
+      <div class="check-head"><span class="box"></span><div class="title">Build the conversion-rate-by-source view</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">In <a href="https://lookerstudio.google.com" target="_blank">Looker Studio</a>, add a new page to the dashboard.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Build a table: source × medium × landing page × conversion rate × cost (if paid).</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Filter to last 30 days. Sort by conversions descending.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Each month, this single view answers "where should we put the next $1,000?"</span></div>
+      </div>
+    </li>
+
+    <li data-id="a-12">
+      <div class="check-head"><span class="box"></span><div class="title">Quarterly performance review — one page, one hour</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">First Monday of every quarter, block one hour on the team calendar.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Read the Looker Studio dashboard together. No phones.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Write one paragraph: "What was the best move, what was the worst move, what changes for next quarter."</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Save in Notion under "Quarterly Reviews." After a year, you have 4 paragraphs that map every real move you made.</span></div>
+      </div>
+    </li>
+  </ul>
+
+  <div class="track-head t4">
+    <h3>Track 4 · Internal link architecture</h3>
+    <p>Internal links signal to Google which pages matter and how they relate. Done right, they distribute authority across the site, raise rankings on every page, and turn the site from a pile of unconnected pages into a real content cluster.</p>
+  </div>
+
+  <div class="progress-meter">
+    <div class="head"><span class="label">Internal links architecture complete</span><span class="pct" id="pct-internal-links">0%</span></div>
+    <div class="bar-outer"><div class="bar-inner" id="bar-internal-links" style="width: 0%;"></div></div>
+  </div>
+
+  <ul class="checklist" data-group="internal-links">
+
+    <li data-id="il-1">
+      <div class="check-head"><span class="box"></span><div class="title">Map the current internal link state</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Run a crawl of magtyne.com via <a href="https://www.screamingfrog.co.uk/seo-spider/" target="_blank">Screaming Frog</a> (free for under 500 URLs).</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Export the "Internal Links" report. For each page, count: links pointing TO it (in-links) and links pointing OUT of it.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Build the current state in a Notion table. Sort by in-links ascending. Pages with 0–1 in-links are orphans.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Tag each page: ORPHAN (0–1 in-links), LIGHT (2–4 in-links), STRONG (5+ in-links). End-of-track goal: zero orphans, every key page in STRONG.</span></div>
+      </div>
+    </li>
+
+    <li data-id="il-2">
+      <div class="check-head"><span class="box"></span><div class="title">Apply hub-and-spoke pillar architecture</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Once the 2 pillar pages are live (Track 2), every supporting blog post in that cluster links UP to the pillar in the first 200 words.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">The pillar page links DOWN to every supporting post in a "Read more in this cluster" section at the bottom.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">For Pillar 1 (full-stack marketing partner): supporting posts include "what a full-stack partner does," "in-house vs. agency vs. full-stack," "when to bring in a full-stack partner."</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">For Pillar 2 (fractional vs. in-house): supporting posts include "when to hire fractional," "fractional CMO cost 2026," "first 90 days of a fractional CMO," "fractional CMO vs. agency vs. consultant."</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Google reads the cluster as a topical authority. Each supporting post lifts the pillar's ranking, and the pillar lifts every supporting post.</span></div>
+      </div>
+    </li>
+
+    <li data-id="il-3">
+      <div class="check-head"><span class="box"></span><div class="title">Build author pages for Jessica + Addison</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Create magtyne.com/team/jessica-magelssen/ and magtyne.com/team/addison-thein/.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Each page includes: photo, role, 200-word Founder POV bio, credentials, social links, an auto-updating list of every blog post they've authored.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Every blog post byline now LINKS to the author page (not plain text). Use the WordPress author template.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Each author page links out to: 2 case studies they led, the methodology page, the diagnostic, the contact page.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Add Schema.org Person markup to each. Test at <a href="https://search.google.com/test/rich-results" target="_blank">Rich Results Test</a>.</span></div>
+        <div class="step"><span class="step-num">6</span><span class="step-text">Founder pages become the second-most-linked-to pages on the site after homepage. Consolidates founder authority for Google's E-E-A-T signals.</span></div>
+      </div>
+    </li>
+
+    <li data-id="il-4">
+      <div class="check-head"><span class="box"></span><div class="title">Build a marketing terms glossary</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Create magtyne.com/glossary/ as a hub page.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Define 15–20 key terms in the Magtyne POV: RevOps, fractional CMO, full-stack marketing, marketing operations, GTM, attribution, demand gen, content cluster, pillar page, lifecycle marketing, ABM, MQL/SQL, CAC, LTV, brand-to-demand handoff.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Each definition: 100–200 words in Teaching Operator voice mode, one specific example, links to related Magtyne content.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Every blog post that uses one of these terms LINKS to its glossary definition on first mention.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Optionally give each term its own URL (e.g. magtyne.com/glossary/revops/) so each can rank individually for definitional search queries.</span></div>
+        <div class="step"><span class="step-num">6</span><span class="step-text">Add Schema.org DefinedTerm markup to each. These pages frequently capture featured snippets — high SEO value.</span></div>
+      </div>
+    </li>
+
+    <li data-id="il-5">
+      <div class="check-head"><span class="box"></span><div class="title">Wire the methodology page as the central internal hub</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Once magtyne.com/method/ is live (week 8–9 of the 90-day build), make it the spider in the link web.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">From the methodology page, link OUT to: every service page (5 links), top 3 case studies, the diagnostic, both founder bios.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">From every service page, link IN to the methodology in the page hero ("Our approach: The Magtyne Method →").</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">From every case study, link IN to the methodology in the "what we did" section.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">From the homepage, add a "The Magtyne Method →" CTA above the fold.</span></div>
+        <div class="step"><span class="step-num">6</span><span class="step-text">Result: methodology becomes the second-most-linked-to page after homepage. Google reads this as your category authority page.</span></div>
+      </div>
+    </li>
+
+    <li data-id="il-6">
+      <div class="check-head"><span class="box"></span><div class="title">Add a related posts module to every blog post</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Install the free <a href="https://wordpress.org/plugins/yet-another-related-posts-plugin/" target="_blank">Yet Another Related Posts Plugin (YARPP)</a> on WordPress.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Configure to show 3 related posts at the bottom of each blog post, weighted by shared category + tag + title relevance.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">For each existing blog post, manually check that the 3 surfaced "related" posts make editorial sense. Adjust YARPP weights if not.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Every blog post now has 3 outbound internal links automatically. Across the 24 pillar posts you'll publish over 90 days, that is 72+ new internal links the team did not have to write by hand.</span></div>
+      </div>
+    </li>
+
+    <li data-id="il-7">
+      <div class="check-head"><span class="box"></span><div class="title">Use the FAQ page as a deep-link hub</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">The current <a href="https://magtyne.com/faq/" target="_blank">FAQ page</a> has ~25 questions across 6 categories. Most are not internally linked from anywhere on the site.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Add an anchor link (e.g. #what-is-full-stack-marketing) to every FAQ entry so each can be deep-linked from anywhere.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">From every blog post, link to the most relevant FAQ entry in the body copy. From every service page, link to 2–3 FAQ entries relevant to that service.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Add Schema.org FAQPage markup. Each FAQ entry then becomes eligible to capture its own featured snippet on Google.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">The FAQ page becomes both an answer hub for buyers AND an internal-link distribution hub for SEO.</span></div>
+      </div>
+    </li>
+
+    <li data-id="il-8">
+      <div class="check-head"><span class="box"></span><div class="title">Build a comprehensive footer with deep links</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">The current footer is minimal — Privacy / Terms / © year. Replace with a 5-column layout.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Column 1 — Services: link to all 5 service pages + the methodology page.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Column 2 — Recent case studies: link to top 5 case studies (auto-updates via WP recent posts widget filtered to Case Study post type).</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Column 3 — Recent posts: link to top 5 blog posts.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Column 4 — The team: link to Jessica + Addison's author pages, the about page, the team page.</span></div>
+        <div class="step"><span class="step-num">6</span><span class="step-text">Column 5 — Connect: contact, FAQ, diagnostic, social links, privacy, terms.</span></div>
+        <div class="step"><span class="step-num">7</span><span class="step-text">Every page on magtyne.com now has 20+ internal links in the footer. Google reads this as a site map and distributes authority across the site.</span></div>
+      </div>
+    </li>
+
+  </ul>
+
+  <div class="alert info" style="margin-top: 24px;">
+    <b>End-of-track check · </b>Re-crawl with <a href="https://www.screamingfrog.co.uk/seo-spider/" target="_blank">Screaming Frog</a>. Confirm: zero orphan pages, every key page (services, case studies, methodology, FAQ, author pages) has 5+ internal in-links, and the methodology page has the highest in-link count after the homepage.
+  </div>
+
+  <div class="links-block">
+    <span class="label">Tools in your free analytics stack — bookmark these</span>
+    <a href="https://search.google.com/search-console" target="_blank">Google Search Console →</a>
+    <a href="https://analytics.google.com" target="_blank">Google Analytics →</a>
+    <a href="https://pagespeed.web.dev" target="_blank">PageSpeed Insights →</a>
+    <a href="https://clarity.microsoft.com" target="_blank">Microsoft Clarity →</a>
+    <a href="https://lookerstudio.google.com" target="_blank">Looker Studio →</a>
+    <a href="https://tagassistant.google.com" target="_blank">Tag Assistant →</a>
+    <a href="https://search.google.com/test/rich-results" target="_blank">Rich Results Test →</a>
+    <a href="https://www.google.com/business/" target="_blank">Google Business Profile →</a>
+    <a href="https://www.google.com/alerts" target="_blank">Google Alerts →</a>
+    <a href="https://www.mail-tester.com" target="_blank">Mail-Tester →</a>
+    <a href="https://ads.google.com/intl/en_us/home/tools/keyword-planner/" target="_blank">Keyword Planner →</a>
+    <a href="https://answerthepublic.com" target="_blank">AnswerThePublic →</a>
+    <a href="https://alsoasked.com" target="_blank">AlsoAsked →</a>
+    <a href="https://coschedule.com/headline-studio" target="_blank">CoSchedule Headlines →</a>
+    <a href="https://tally.so" target="_blank">Tally.so →</a>
+    <a href="https://zapier.com" target="_blank">Zapier →</a>
+    <a href="https://www.linkedin.com/campaignmanager/" target="_blank">LinkedIn Ads →</a>
+  </div>
+</section>
+
+<!-- ============ PANEL 9 · SOCIAL GROWTH ============ -->
+<section class="panel" id="p9" aria-hidden="true" style="display:none;">
+  <span class="eyebrow">part eight</span>
+  <h2>social growth · brand awareness in the niche.</h2>
+  <p class="lede">Four tracks, 28 tasks, designed for heavy cadence on LinkedIn (company + founders) and Instagram. Goal: become recognizable to the right buyers and amplifiers in 90 days. See <a href="magtyne-social-growth-strategy.md" target="_blank">the full strategy doc</a> for the framework behind these tasks.</p>
+
+  <div class="alert info" style="margin-top: 24px;">
+    <b>The thesis · </b>Density beats virality. One post that gets 50K views matters less than 60 posts that each get 1,000 views from the right people. Show up daily with a sharp, repeated POV for 90 days and the right buyer sees Magtyne 20+ times — the threshold where "awareness" becomes "they know who you are."
+  </div>
+
+  <!-- ===== TRACK 1 · LINKEDIN COMPANY PAGE ===== -->
+  <div class="track-head t1">
+    <h3>Track 1 · LinkedIn company page (@magtyne)</h3>
+    <p>The company page's job is amplification + brand surface — not original reach. Founder personal profiles drive 10x more organic distribution.</p>
+  </div>
+
+  <div class="progress-meter">
+    <div class="head"><span class="label">LinkedIn company page complete</span><span class="pct" id="pct-li-company">0%</span></div>
+    <div class="bar-outer"><div class="bar-inner" id="bar-li-company" style="width: 0%;"></div></div>
+  </div>
+
+  <ul class="checklist" data-group="li-company">
+
+    <li data-id="lic-1">
+      <div class="check-head"><span class="box"></span><div class="title">Set up the @magtyne company page basics</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open the <a href="https://www.linkedin.com/company/magtyne/admin/" target="_blank">Magtyne LinkedIn Page admin panel</a>.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Update banner to a Magtyne-spectrum gradient with the current tagline (e.g. "full-stack marketing. wired for revenue.").</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Tagline (220 chars): one-line POV that names who Magtyne is for + what changes.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">About section: 2,000 chars, written in Precision Editorial voice mode, includes 3 named outcomes + the methodology overview + Jessica + Addison's credentials.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Confirm: website link, founded date, industry (Marketing Services), company size (1-10 or 11-50), location, custom button = "Visit website."</span></div>
+      </div>
+    </li>
+
+    <li data-id="lic-2">
+      <div class="check-head"><span class="box"></span><div class="title">Launch a LinkedIn Newsletter</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">In the company page admin, go to <a href="https://www.linkedin.com/help/linkedin/answer/a522537" target="_blank">Newsletter setup</a> (Linkedin Help Center has the up-to-date path — it moves occasionally).</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Title: something like "the operator's lens" or "magtyne dispatch" — name it in lowercase Magtyne voice.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Cadence: weekly. Publish every Monday at 8 AM CT.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">First issue 800–1,200 words. Alternate authors between Jessica and Addison weekly.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Pull subscribers via a one-time push from Jessica's + Addison's personal profiles — they each invite their existing connections to subscribe (LinkedIn allows ~100 invites/month per profile).</span></div>
+      </div>
+    </li>
+
+    <li data-id="lic-3">
+      <div class="check-head"><span class="box"></span><div class="title">Build the company-page amplification workflow</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Every founder post gets a company-page reshare same day, with 2–3 line frame from the company voice.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Frame format: "Jessica's take on [topic] —" or "Addison on [topic] —" + the original post embedded.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Use <a href="https://buffer.com" target="_blank">Buffer</a> or <a href="https://later.com" target="_blank">Later</a> to schedule the company reshare 4–6 hours after the founder post (separate spike in algorithm).</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Goal: 2 founder-amplification posts per week from the company page.</span></div>
+      </div>
+    </li>
+
+    <li data-id="lic-4">
+      <div class="check-head"><span class="box"></span><div class="title">Publish 3 original company-voice posts per week</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Mon: industry commentary. React to something happening in the marketing world this week. 100–150 words.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Wed: framework or POV. Pull from the Magtyne Voice canon. Carousel format preferred.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Fri: client / team / behind-the-scenes spotlight. Recruiting-adjacent + humanizing.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">All written in Precision Editorial voice — formal-leaning, no "I" voice (save for founder posts).</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Schedule all 3 every Sunday night via <a href="https://buffer.com" target="_blank">Buffer</a>.</span></div>
+      </div>
+    </li>
+
+    <li data-id="lic-5">
+      <div class="check-head"><span class="box"></span><div class="title">Pull weekly LinkedIn Page Analytics into Looker Studio</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open <a href="https://www.linkedin.com/company/magtyne/admin/analytics/" target="_blank">company page analytics</a>. Note: impressions, engagement rate, follower growth, top post by reach + engagement.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Add LinkedIn Pages as a data source in your <a href="https://lookerstudio.google.com" target="_blank">Looker Studio dashboard</a>.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Track 4-week rolling averages. Set alerts if weekly impressions drop more than 30%.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Monthly: identify the winning post format + topic + voice mode. Add to the Founder Content Bank.</span></div>
+      </div>
+    </li>
+  </ul>
+
+  <!-- ===== TRACK 2 · LINKEDIN FOUNDER VOICE ===== -->
+  <div class="track-head t2">
+    <h3>Track 2 · LinkedIn founder voice (Jessica + Addison)</h3>
+    <p>The primary growth engine. Personal profiles get 10x company-page organic reach. 5 posts/week per founder = 10 founder posts/week = the foundation of brand awareness.</p>
+  </div>
+
+  <div class="progress-meter">
+    <div class="head"><span class="label">LinkedIn founder work complete</span><span class="pct" id="pct-li-founder">0%</span></div>
+    <div class="bar-outer"><div class="bar-inner" id="bar-li-founder" style="width: 0%;"></div></div>
+  </div>
+
+  <ul class="checklist" data-group="li-founder">
+
+    <li data-id="lif-1">
+      <div class="check-head"><span class="box"></span><div class="title">Sharpen Jessica's LinkedIn profile end-to-end</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open <a href="https://www.linkedin.com/in/jessicamagelssen/" target="_blank">Jessica's profile</a>. Update banner to a Magtyne-spectrum gradient with one-line POV ("operator-led marketing for $5M–$30M companies").</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Headline (220 chars): "Co-founder, Magtyne · operator-led marketing for $5M–$30M services brands · 97-person team experience at Zones."</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">About section: rewrite in Founder POV voice mode. 1,500–2,000 chars. Start with one sharp story. End with what Magtyne does + how to reach out.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Featured section: pin 3 — best-performing recent post, the most recent case study, the Magtyne homepage.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Services section: list "Fractional Marketing Leadership" and "Marketing Operations Consulting" so Jessica shows up in LinkedIn Services search.</span></div>
+        <div class="step"><span class="step-num">6</span><span class="step-text">Open to: turn ON for "providing services."</span></div>
+      </div>
+    </li>
+
+    <li data-id="lif-2">
+      <div class="check-head"><span class="box"></span><div class="title">Sharpen Addison's LinkedIn profile end-to-end</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open <a href="https://www.linkedin.com/in/addisonthein" target="_blank">Addison's profile</a>. Same banner + brand treatment as Jessica's.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Headline emphasizes Addison's angle: communications + creative strategy + Magtyne co-founder.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">About section in Addison's voice — same Founder POV framework, different story.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Featured section: pin the 3 best assets specific to Addison's work.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Services section + Open to settings as above.</span></div>
+      </div>
+    </li>
+
+    <li data-id="lif-3">
+      <div class="check-head"><span class="box"></span><div class="title">Publish 5 posts per week from Jessica</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Cadence: Mon, Tue, Wed, Thu, Fri at 8–9 AM CT.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Pillar mix per week: 2 Operator POV, 1 Challenger reframe, 1 framework/carousel, 1 cultural/behind-the-scenes.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Format: 150–220 words. Hook → Friction → Insight → Next move.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Run every draft through the <a href="https://www.notion.so/2fd6cfdc72b980478afec25cbdd6ec2c" target="_blank">Brand Intelligence System</a> blacklist before publishing.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Schedule via <a href="https://buffer.com" target="_blank">Buffer</a> on Sundays for the entire week ahead.</span></div>
+      </div>
+    </li>
+
+    <li data-id="lif-4">
+      <div class="check-head"><span class="box"></span><div class="title">Publish 5 posts per week from Addison</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Cadence: Mon, Tue, Wed, Thu, Fri at 10–11 AM CT (offset 2 hours from Jessica so you don't compete for attention).</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Pillar mix: same as Jessica but the lens is comms + creative strategy.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Same format + same blacklist check.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Schedule via Buffer.</span></div>
+      </div>
+    </li>
+
+    <li data-id="lif-5">
+      <div class="check-head"><span class="box"></span><div class="title">Daily 20-minute engagement block per founder</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Each founder blocks 20 min on the calendar daily (Mon–Fri).</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Reply to every comment on your own posts within 4 hours.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Comment thoughtfully on 5 posts from your engagement targets list (see next task). No "great post!" — add a sharper take, a story, or a contrarian angle in 2–4 sentences.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Reshare or quote-share 1 post per week from someone in your space with a real take.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">LinkedIn rewards posters who engage. Profiles that comment regularly see 2–3x reach on their own posts.</span></div>
+      </div>
+    </li>
+
+    <li data-id="lif-6">
+      <div class="check-head"><span class="box"></span><div class="title">Build the 95-person engagement targets list</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Create a Notion table called "Magtyne Engagement Targets — Q2 2026."</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Tier-1 (15 people): future buyers — marketing leaders or founders at $5M–$50M services / SaaS companies. Engage 2–3x per week.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Tier-2 (30 people): amplifiers — other fractional CMOs, agency owners, marketing podcasters. Engage 1x per week.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Tier-3 (50 people): peers in the broader marketing conversation. Engage when relevant.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Refresh the list monthly. Add new high-engagement names. Drop people who've gone quiet.</span></div>
+      </div>
+    </li>
+
+    <li data-id="lif-7">
+      <div class="check-head"><span class="box"></span><div class="title">Cross-comment workflow: founders engage on each other's posts</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Within 1 hour of either founder posting, the other founder leaves a thoughtful comment on it.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Not "love this" — add a complementary angle ("and the other pattern I see is —") or a real disagreement ("I'd push back on point 2 because —").</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Signals partnership credibility to the algorithm and to the reader (people who see "the other co-founder is engaged" trust the brand more).</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Tag this workflow into the daily 20-min engagement block — it's not extra work.</span></div>
+      </div>
+    </li>
+
+    <li data-id="lif-8">
+      <div class="check-head"><span class="box"></span><div class="title">Monthly: pin top 3 performing posts to each founder profile</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">First Monday of each month, review the past 30 days of posts in <a href="https://www.linkedin.com/in/jessicamagelssen/recent-activity/" target="_blank">Jessica's activity</a> + <a href="https://www.linkedin.com/in/addisonthein/recent-activity/" target="_blank">Addison's activity</a>.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Identify top 3 by combined reach + saves + meaningful comments (not just likes).</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Pin each as the Featured section of each profile so new visitors see the best work first.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Log into the Founder Content Bank under "winning patterns" — repeat the format next month.</span></div>
+      </div>
+    </li>
+  </ul>
+
+  <!-- ===== TRACK 3 · INSTAGRAM ===== -->
+  <div class="track-head t3">
+    <h3>Track 3 · Instagram (@magtyne)</h3>
+    <p>Currently the best-written public Magtyne surface. The job: keep that voice alive at heavy cadence and use IG as the visual brand-presence layer.</p>
+  </div>
+
+  <div class="progress-meter">
+    <div class="head"><span class="label">Instagram work complete</span><span class="pct" id="pct-instagram">0%</span></div>
+    <div class="bar-outer"><div class="bar-inner" id="bar-instagram" style="width: 0%;"></div></div>
+  </div>
+
+  <ul class="checklist" data-group="instagram">
+
+    <li data-id="ig-1">
+      <div class="check-head"><span class="box"></span><div class="title">Set up the @magtyne Instagram bio + highlights</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open <a href="https://www.instagram.com/magtyne" target="_blank">@magtyne</a>. Update bio: 150-char POV statement + call to action. Example: "full-stack marketing for operator-led companies · brand · demand · systems · revenue · diagnostic ↓"</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Link-in-bio: use <a href="https://linktr.ee" target="_blank">Linktree</a> (free) or <a href="https://beacons.ai" target="_blank">Beacons</a> (free). Add 4 links: homepage, diagnostic, latest blog post, contact.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Highlights: build 6 — About, Method, Cases, Team, Resources, Behind-the-Scenes. Each gets a Magtyne-branded cover icon.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Profile pic: confirm using the Magtyne icon mark (not the full wordmark — too small to read at 110px).</span></div>
+      </div>
+    </li>
+
+    <li data-id="ig-2">
+      <div class="check-head"><span class="box"></span><div class="title">Build the hashtag bank in Notion</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Create a Notion table called "Magtyne IG Hashtags." Three columns: hashtag, size (niche / mid / broad), category (RevOps / B2B / Founder / Brand / Lifestyle).</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Starter set (15): #fractionalcmo #marketingoperations #revops #b2bmarketing #fullstackmarketing #marketingstrategy #saasmarketing #servicebusiness #marketingsystems #brandstrategy #demandgen #marketinglife #foundersofinstagram #womeninmarketing #operatorlife.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Per post: pick 15–20 from the bank, mix sizes (5 niche, 5 mid, 5 broad) + 3–5 trending or topical tags.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Refresh the bank monthly. Drop any tags that have become spammy or off-brand. Add 2–3 new ones from posts that are performing.</span></div>
+      </div>
+    </li>
+
+    <li data-id="ig-3">
+      <div class="check-head"><span class="box"></span><div class="title">Publish 7 feed posts per week</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Mon: quote carousel from the LinkedIn newsletter. 5 slides.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Tue: photo + caption-as-essay (current strongest format).</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Wed: framework carousel (repurposed from LinkedIn carousel post).</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Thu: founder portrait or workspace shot + reflective caption.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Fri: weekly recap carousel — top moments / lessons from the week.</span></div>
+        <div class="step"><span class="step-num">6</span><span class="step-text">Sat: longer-form caption essay. Saturday IG traffic skews thoughtful.</span></div>
+        <div class="step"><span class="step-num">7</span><span class="step-text">Sun: quote post or observation. Build the soft side of the brand.</span></div>
+        <div class="step"><span class="step-num">8</span><span class="step-text">Schedule all 7 via <a href="https://later.com" target="_blank">Later</a> (best IG-native scheduler) on Sundays.</span></div>
+      </div>
+    </li>
+
+    <li data-id="ig-4">
+      <div class="check-head"><span class="box"></span><div class="title">Daily Instagram Stories cadence</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Each weekday: 3–5 stories. Mix: behind-the-scenes, reshare of own feed post, poll or question sticker, voice memo from a founder.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Use stickers heavily — polls, questions, sliders. They are how IG measures "engagement" and amplify reach.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Save best stories to the relevant Highlights so they don't disappear after 24 hours.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Stories are the "I am alive" signal to the IG algorithm — without daily stories, your feed posts get demoted.</span></div>
+      </div>
+    </li>
+
+    <li data-id="ig-5">
+      <div class="check-head"><span class="box"></span><div class="title">Reels — 3–4 per week</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Record talking-head Reels via <a href="https://www.tella.tv" target="_blank">Tella</a> or directly on phone. 45–60 seconds each.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Format: Hook (5 sec) → POV / framework (40 sec) → CTA (10 sec).</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Edit in <a href="https://www.capcut.com" target="_blank">CapCut</a> (free). Add captions (most IG video plays muted), Magtyne brand outro card.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Use trending audio when the lyrics + mood fit the message. Saves the algorithm signal.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Post Reels at 9 AM CT or 7 PM CT — IG video peaks at those windows in 2026.</span></div>
+      </div>
+    </li>
+
+    <li data-id="ig-6">
+      <div class="check-head"><span class="box"></span><div class="title">Carousels — 2–3 per week, repurposed from LinkedIn</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Every LinkedIn carousel becomes an IG carousel within 48 hours.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Resize for IG (1080x1350 portrait — best reach format in 2026) via <a href="https://www.canva.com" target="_blank">Canva</a>.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">First slide is the hook. Slide 2 names the friction. Slides 3–7 deliver the insight. Last slide is the CTA.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Apply Magtyne visual standards — spectrum gradient on slide 1 + last slide, solid color blocks for middle slides, Amenti Bold headlines lowercase.</span></div>
+      </div>
+    </li>
+
+    <li data-id="ig-7">
+      <div class="check-head"><span class="box"></span><div class="title">Engage daily on Instagram (15 min)</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Reply to every comment on your own posts within 6 hours.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Engage on 10 posts daily from a small list of marketing / business IG accounts.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Use the same comment quality bar as LinkedIn — add a take, not just an emoji.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Reply to every DM within 24 hours, even if just to redirect ("hey — better channel for this is hello@magtyne.com").</span></div>
+      </div>
+    </li>
+  </ul>
+
+  <!-- ===== TRACK 4 · CONTENT ENGINE ===== -->
+  <div class="track-head t4">
+    <h3>Track 4 · The content engine (cross-platform setup)</h3>
+    <p>The setup that lets you sustain 60+ public touchpoints per week without burning out. Build this in week 1, refine it weekly.</p>
+  </div>
+
+  <div class="progress-meter">
+    <div class="head"><span class="label">Content engine complete</span><span class="pct" id="pct-content-engine">0%</span></div>
+    <div class="bar-outer"><div class="bar-inner" id="bar-content-engine" style="width: 0%;"></div></div>
+  </div>
+
+  <ul class="checklist" data-group="content-engine">
+
+    <li data-id="ce-1">
+      <div class="check-head"><span class="box"></span><div class="title">Build the Founder Content Bank in Notion</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Create a Notion database called "Founder Content Bank." Columns: idea, author (Jessica / Addison), pillar (Operator POV / Reframe / The Work / Cultural), status (raw / drafted / scheduled / published), platforms, date captured.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Each founder logs 2–3 raw ideas at end of day. Daily 10-minute habit.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Goal: 80+ ideas in the bank by end of month 1. The bank is the input to the weekly batching session.</span></div>
+      </div>
+    </li>
+
+    <li data-id="ce-2">
+      <div class="check-head"><span class="box"></span><div class="title">Install meeting + voice capture for raw idea collection</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Install <a href="https://granola.ai" target="_blank">Granola</a> (meeting-native, $10/mo) or <a href="https://otter.ai" target="_blank">Otter.ai</a> (more general, $17/mo). Run on every client call.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">After each call, scan transcripts for "moments" — strong takes, real client examples, observations worth turning into content.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Log each into the Founder Content Bank with the source ("From client call with X — Apr 28").</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">For non-call moments: use iOS Notes dictation or a Tella voice memo. Transcribe + log same day.</span></div>
+      </div>
+    </li>
+
+    <li data-id="ce-3">
+      <div class="check-head"><span class="box"></span><div class="title">Set up Buffer or Later for cross-platform scheduling</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Sign up for <a href="https://buffer.com" target="_blank">Buffer</a> ($6/mo per channel) — best for LinkedIn personal accounts.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Optionally add <a href="https://later.com" target="_blank">Later</a> ($25/mo) for Instagram-heavy scheduling — stronger visual calendar and link-in-bio features.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Connect: Jessica's LI, Addison's LI, @magtyne LI, @magtyne IG. Test posts.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Establish the Sunday-night scheduling ritual — everything queued for the week ahead.</span></div>
+      </div>
+    </li>
+
+    <li data-id="ce-4">
+      <div class="check-head"><span class="box"></span><div class="title">Set up video recording for Reels + talking heads</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Sign up for <a href="https://www.tella.tv" target="_blank">Tella</a> ($15/mo) or <a href="https://www.loom.com" target="_blank">Loom</a> ($12/mo). Tella has nicer raw output; Loom is more flexible.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Set up a recording corner — good light, simple background, lavalier mic ($30 on Amazon: Boya BY-M1 or similar).</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Batch-record 4–6 Reels in one 60-min session weekly. Don't try to record one at a time.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Edit in <a href="https://www.capcut.com" target="_blank">CapCut</a> (free). Apply Magtyne brand outro card to every Reel.</span></div>
+      </div>
+    </li>
+
+    <li data-id="ce-5">
+      <div class="check-head"><span class="box"></span><div class="title">Train a Claude Project on Magtyne voice for drafting assist</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open <a href="https://claude.ai" target="_blank">Claude</a>. Create a new Project called "Magtyne Voice."</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Upload to the Project's knowledge: the <a href="https://www.notion.so/2fd6cfdc72b980478afec25cbdd6ec2c" target="_blank">Brand Intelligence System</a> rules, the blacklist, the four voice modes, 10 example posts from each founder that exemplify the voice.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Project instructions: "Draft LinkedIn / Instagram content for Jessica or Addison. Use Founder POV unless told otherwise. Never use any banned word from the Brand Intelligence System. Always run a final blacklist scan before outputting."</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Use it for first drafts only — founder eyes always on every final post. Cuts batching time roughly in half.</span></div>
+      </div>
+    </li>
+
+    <li data-id="ce-6">
+      <div class="check-head"><span class="box"></span><div class="title">Document the Atomization Matrix as a Notion SOP</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Create a Notion page called "Atomization Matrix."</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Document: each pillar idea → 7 platform variants (LI personal, LI carousel, IG caption, IG Reel, IG Stories, Newsletter, Blog).</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Example mapping: One Operator POV essay (1,500 words) atomizes to: full LI text post, 8-slide LI carousel, IG caption-as-essay, 60s IG Reel, 5–8 IG Story slides, anchor newsletter topic, full blog post.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Pin to the top of the Notion content workspace so every team member references it before publishing.</span></div>
+      </div>
+    </li>
+
+    <li data-id="ce-7">
+      <div class="check-head"><span class="box"></span><div class="title">Run the Friday-afternoon weekly batching block</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Block 90 minutes on Friday afternoons for each founder. Both work in parallel.</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Pull from the Founder Content Bank — pick 5 ideas for next week.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Draft 5 LinkedIn posts (~25 min), 1 IG caption essay (~15 min), 1 Reel script + record (~30 min), buffer (~20 min).</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Sunday night: schedule everything via Buffer.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Total founder time per week: 90 min batching + 100 min engagement (20 min × 5 days) = ~3 hours per founder. Manageable.</span></div>
+      </div>
+    </li>
+
+    <li data-id="ce-8">
+      <div class="check-head"><span class="box"></span><div class="title">Add social metrics to the Looker Studio dashboard</div></div>
+      <div class="steps-block">
+        <div class="step"><span class="step-num">1</span><span class="step-text">Open your <a href="https://lookerstudio.google.com" target="_blank">Looker Studio</a> dashboard (built in the SEO + analytics panel).</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">Add a new page called "Social — Weekly." Pull data from LinkedIn Pages, Instagram Insights, and (if possible) personal LinkedIn analytics.</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">Tile: combined weekly LinkedIn impressions (founder + company). Target: 50K by month 2, 100K by month 3.</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-text">Tile: Instagram weekly reach. Target: 5K by month 2, 15K by month 3.</span></div>
+        <div class="step"><span class="step-num">5</span><span class="step-text">Tile: combined follower growth per week.</span></div>
+        <div class="step"><span class="step-num">6</span><span class="step-text">Monday morning, 5 min: read this page. Flag any 30%+ weekly drop. Otherwise, keep going.</span></div>
+      </div>
+    </li>
+  </ul>
+
+  <div class="alert dec" style="margin-top: 32px;">
+    <b>The non-negotiable check · </b>Every post, every founder, every week — must pass the <a href="https://www.notion.so/2fd6cfdc72b980478afec25cbdd6ec2c" target="_blank">Brand Intelligence System</a> blacklist before publishing. Heavy cadence multiplies the temptation to ship sloppy. Don't. If you can't sustain the voice at heavy cadence, drop the cadence before you drop the voice.
+  </div>
+
+  <div class="links-block" style="margin-top: 32px;">
+    <span class="label">Social growth tooling stack — bookmark these</span>
+    <a href="https://buffer.com" target="_blank">Buffer →</a>
+    <a href="https://later.com" target="_blank">Later →</a>
+    <a href="https://granola.ai" target="_blank">Granola →</a>
+    <a href="https://otter.ai" target="_blank">Otter →</a>
+    <a href="https://www.tella.tv" target="_blank">Tella →</a>
+    <a href="https://www.loom.com" target="_blank">Loom →</a>
+    <a href="https://www.canva.com" target="_blank">Canva →</a>
+    <a href="https://www.capcut.com" target="_blank">CapCut →</a>
+    <a href="https://linktr.ee" target="_blank">Linktree →</a>
+    <a href="https://beacons.ai" target="_blank">Beacons →</a>
+    <a href="https://claude.ai" target="_blank">Claude →</a>
+    <a href="https://lookerstudio.google.com" target="_blank">Looker Studio →</a>
+    <a href="https://www.linkedin.com/company/magtyne/admin/" target="_blank">@magtyne LI admin →</a>
+    <a href="https://www.linkedin.com/in/jessicamagelssen/" target="_blank">Jessica LI →</a>
+    <a href="https://www.linkedin.com/in/addisonthein" target="_blank">Addison LI →</a>
+    <a href="https://www.instagram.com/magtyne" target="_blank">@magtyne IG →</a>
+  </div>
+</section>
+
+<!-- ============ PANEL 7 · MEASUREMENT ============ -->
+<section class="panel" id="p7" aria-hidden="true" style="display:none;">
+  <span class="eyebrow">part seven</span>
+  <h2>what to measure.</h2>
+  <p class="lede">Three layers. Weekly is a 15-minute Monday check. Monthly is a half-day on the first Monday. Quarterly is one full day on Aug 12.</p>
+
+  <h3 style="color: var(--pop);">Weekly · Monday, 15 minutes</h3>
+  <table>
+    <thead><tr><th>Metric</th><th>Target by end of month 2</th><th>Target by end of month 3</th></tr></thead>
+    <tbody>
+      <tr><td><b>Founder posts published / week</b></td><td>3 (Jess 1, Addison 1, Magtyne 1)</td><td>3 (sustained)</td></tr>
+      <tr><td><b>Pillar blog posts / week</b></td><td>1</td><td>1 (sustained)</td></tr>
+      <tr><td><b>Diagnostic submissions / week</b></td><td>5</td><td>10</td></tr>
+      <tr><td><b>Warm outreach replies / week</b></td><td>8–12</td><td>8–12</td></tr>
+      <tr><td><b>Inbound calls booked / week</b></td><td>—</td><td>2</td></tr>
+      <tr><td><b>LinkedIn impressions / week (combined)</b></td><td>20K</td><td>50K</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="color: var(--horizon); margin-top: 48px;">Monthly · first Monday of month</h3>
+  <ul class="deliverables">
+    <li><b>Right-fit conversion rate:</b> of all diagnostic submissions, how many are in the target buyer profile? Target 60%+.</li>
+    <li><b>First-call-to-proposal rate:</b> target 40%+ by end of month 3.</li>
+    <li><b>Proposal-to-close rate:</b> tracked from month 2 onward. Baseline-build period.</li>
+    <li><b>CAC by channel:</b> content/organic, paid, referral, partner.</li>
+    <li><b>NPS or "would you recommend" from existing clients:</b> survey monthly. Highest predictor of next-quarter referral.</li>
+  </ul>
+
+  <h3 style="color: var(--seafoam); margin-top: 48px;">Quarterly · Aug 12 review</h3>
+  <table>
+    <thead><tr><th>Metric</th><th>Target</th></tr></thead>
+    <tbody>
+      <tr><td><b>Total inbound qualified leads</b></td><td class="num">30+</td></tr>
+      <tr><td><b>Closed-won revenue from inbound</b></td><td>At least 1 deal (the first inbound deal proves the engine works)</td></tr>
+      <tr><td><b>Cost per qualified inbound lead</b></td><td class="num">Under $200</td></tr>
+      <tr><td><b>Top keyword positions on Google</b></td><td>Page 1 for 1 long-tail, page 3+ for 1 head term</td></tr>
+    </tbody>
+  </table>
+
+  <div class="alert info" style="margin-top: 48px;">
+    <b>Single most important number · </b>Inbound calls booked from outside the existing network, by August 12. Target: 8. This is the number that proves the engine works without the founders working harder.
+  </div>
+</section>
+
+<div style="text-align: center; margin-top: 64px; padding-top: 32px; border-top: 1px solid var(--line); color: var(--body); font-size: 12px;">
+  magtyne os · credibility + inbound growth tracker · may 12, 2026<br>
+  <button class="reset-btn" onclick="resetAllProgress()" style="margin-top: 16px;">reset all progress</button>
+</div>
+
+<script>
+  // tab handling
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const panel = tab.dataset.panel;
+      document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', 'false'));
+      tab.setAttribute('aria-selected', 'true');
+      document.querySelectorAll('.panel').forEach(p => {
+        if (p.id === panel) {
+          p.style.display = 'block';
+          p.setAttribute('aria-hidden', 'false');
+        } else {
+          p.style.display = 'none';
+          p.setAttribute('aria-hidden', 'true');
+        }
+      });
+    });
+  });
+
+  // checklist + persistence
+  function updateProgress(group) {
+    const items = document.querySelectorAll(`.checklist[data-group="${group}"] > li`);
+    if (items.length === 0) return;
+    const done = document.querySelectorAll(`.checklist[data-group="${group}"] > li.done`).length;
+    const pct = items.length === 0 ? 0 : Math.round((done / items.length) * 100);
+    const pctEl = document.getElementById('pct-' + group);
+    const barEl = document.getElementById('bar-' + group);
+    if (pctEl) pctEl.textContent = pct + '%';
+    if (barEl) barEl.style.width = pct + '%';
+  }
+
+  function updateAllProgress() {
+    // group-aware: week30 has multiple checklists with same data-group
+    const groups = new Set();
+    document.querySelectorAll('.checklist[data-group]').forEach(c => groups.add(c.dataset.group));
+    groups.forEach(g => {
+      const items = document.querySelectorAll(`.checklist[data-group="${g}"] > li`);
+      const done = document.querySelectorAll(`.checklist[data-group="${g}"] > li.done`).length;
+      const total = items.length;
+      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+      const pctEl = document.getElementById('pct-' + g);
+      const barEl = document.getElementById('bar-' + g);
+      if (pctEl) pctEl.textContent = pct + '%';
+      if (barEl) barEl.style.width = pct + '%';
+    });
+  }
+
+  function saveState() {
+    const state = {};
+    document.querySelectorAll('.checklist > li').forEach(li => {
+      state[li.dataset.id] = li.classList.contains('done');
+    });
+    try { localStorage.setItem('magtyneGrowthTracker', JSON.stringify(state)); } catch (e) {}
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem('magtyneGrowthTracker');
+      if (!raw) return;
+      const state = JSON.parse(raw);
+      document.querySelectorAll('.checklist > li').forEach(li => {
+        if (state[li.dataset.id]) li.classList.add('done');
+      });
+    } catch (e) {}
+  }
+
+  function resetAllProgress() {
+    if (!confirm('Reset all checked items?')) return;
+    document.querySelectorAll('.checklist > li').forEach(li => li.classList.remove('done'));
+    try { localStorage.removeItem('magtyneGrowthTracker'); } catch (e) {}
+    updateAllProgress();
+  }
+
+  // clicking the check-head toggles done state. Clicking a link inside steps does NOT toggle.
+  document.querySelectorAll('.checklist > li').forEach(li => {
+    const head = li.querySelector('.check-head');
+    if (!head) return;
+    head.addEventListener('click', (e) => {
+      // don't toggle if user clicked a link
+      if (e.target.tagName === 'A') return;
+      li.classList.toggle('done');
+      saveState();
+      updateAllProgress();
+    });
+  });
+
+  // prevent link clicks inside .steps-block from bubbling to toggle the item
+  document.querySelectorAll('.steps-block a').forEach(a => {
+    a.addEventListener('click', (e) => e.stopPropagation());
+  });
+
+  loadState();
+  updateAllProgress();
+</script>
+
+</body>
+</html>
